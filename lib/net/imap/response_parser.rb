@@ -1411,54 +1411,96 @@ module Net
         MailboxList.new(attr, delim, name)
       end
 
+      # RFC2087 (QUOTA extension, obsolete):
+      #   quota_response     = "QUOTA" SP astring         SP quota_list
+      # RFC9208 (QUOTA extension):
+      #   quota-response     = "QUOTA" SP quota-root-name SP quota-list
       def quota_response
-        # If quota never established, get back
-        # `NO Quota root does not exist'.
-        # If quota removed, get `()' after the
-        # folder spec with no mention of `STORAGE'.
-        token = match(T_ATOM)
-        name = token.value.upcase
-        match(T_SPACE)
-        mailbox = astring
-        match(T_SPACE)
-        match(T_LPAR)
-        token = lookahead
-        case token.symbol
-        when T_RPAR
-          shift_token
-          data = MailboxQuota.new(mailbox, nil, nil)
-          return UntaggedResponse.new(name, data, @str)
-        when T_ATOM
-          shift_token
-          match(T_SPACE)
-          token = match(T_NUMBER)
-          usage = token.value
-          match(T_SPACE)
-          token = match(T_NUMBER)
-          quota = token.value
-          match(T_RPAR)
-          data = MailboxQuota.new(mailbox, usage, quota)
-          return UntaggedResponse.new(name, data, @str)
+        name       = label("QUOTA");  SP!
+        quota_root = quota_root_name; SP!
+        resources  = quota_list
+        data = QuotaData(quota_root, resources)
+        UntaggedResponse.new(name, data, @str)
+      end
+
+      # RFC2087 (QUOTA extension, obsolete):
+      #   quota_list ::= "(" #quota_resource ")"
+      #
+      # RFC9208 (QUOTA extension):
+      #   quota-list   = "(" quota-resource *(SP quota-resource) ")"
+      #
+      # Errata for RFC9208:
+      #   quota-list   = "(" [quota-resource *(SP quota-resource)] ")"
+      def quota_list
+        lpar
+        return [] if rpar?
+        resources = [quota_resource]
+        resources << quota_resource while SP?
+        rpar
+        resources
+      end
+
+      # RFC2087 (QUOTA extension, obsolete):
+      #   quota_resource ::= atom SP number SP number
+      #
+      # RFC9208 (QUOTA extension):
+      #   quota-resource   = resource-name SP resource-usage SP resource-limit
+      def quota_resource
+        name  = resource_name;  SP!
+        usage = resource_usage; SP!
+        limit = resource_limit
+        [name, usage, limit]
+      end
+
+      # NOTE: This preserves buggy behavior for backward compatibility:
+      # * The resource name isn't preserved (it's assumed to be "STORAGE").
+      # * More than one resource type raises a parse error.
+      #
+      # TODO: Add a config option to enable backwards compatible behavior.
+      def QuotaData(quota_root, resources)
+        case resources
+        in []
+          MailboxQuota.new(quota_root, nil, nil)
+        in [[_name, usage, limit]]
+          # TODO: preserve quota resource type name
+          MailboxQuota.new(quota_root, usage.to_s, limit.to_s)
         else
-          parse_error("unexpected token %s", token.symbol)
+          # TODO: return multiple quota resource types
+          parse_error("BUG: multiple QUOTA resources are not yet supported")
         end
       end
 
+      # RFC9208 (QUOTA extension):
+      #     quota-root-name = astring
+      alias quota_root_name   astring
+
+      # RFC9208 (QUOTA extension):
+      #     resource-limit  = number64
+      alias resource_limit    number64
+
+      # RFC9208 (QUOTA extension):
+      #     resource-name-ext = atom
+      #                       ;; Future resource registrations
+      #     resource-name   = "STORAGE" / "MESSAGE" / "MAILBOX" /
+      #                       "ANNOTATION-STORAGE" / resource-name-ext
+      alias resource_name     case_insensitive__atom
+
+      # RFC9208 (QUOTA extension):
+      #     resource-usage  = number64
+      #                    ;; must be less than corresponding resource-limit
+      alias resource_usage    number64
+
+      # RFC2087 (QUOTA extension, obsolete):
+      #   quotaroot_response = "QUOTAROOT" SP astring *(SP astring)
+      # RFC9208 (QUOTA extension):
+      #   quotaroot-response = "QUOTAROOT" SP mailbox *(SP quota-root-name)
       def quotaroot_response
         # Similar to getquota, but only admin can use getquota.
-        token = match(T_ATOM)
-        name = token.value.upcase
-        match(T_SPACE)
-        mailbox = astring
-        quotaroots = []
-        while true
-          token = lookahead
-          break unless token.symbol == T_SPACE
-          shift_token
-          quotaroots.push(astring)
-        end
-        data = MailboxQuotaRoot.new(mailbox, quotaroots)
-        return UntaggedResponse.new(name, data, @str)
+        response_name    = label("QUOTAROOT");  SP!
+        mailbox_name     = mailbox
+        quota_root_names = []; quota_root_names << quota_root_name while SP?
+        data = MailboxQuotaRoot.new(mailbox_name, quota_root_names)
+        return UntaggedResponse.new(response_name, data, @str)
       end
 
       # acl-data        = "ACL" SP mailbox *(SP identifier SP rights)
