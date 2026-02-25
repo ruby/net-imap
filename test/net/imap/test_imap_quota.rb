@@ -29,6 +29,40 @@ class IMAPQuotaTest < Net::IMAP::TestCase
       assert_equal "SETQUOTA",            rcvd_cmd.name
       assert_equal '"" ()',               rcvd_cmd.args
 
+      # flat array of [resource, limit, ...]
+      imap.setquota "#user/alice", %w[foobars 1000 storage 1024 mailbox 10]
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "#user/alice (foobars 1000 storage 1024 mailbox 10)",
+                   rcvd_cmd.args
+
+      # nested array of [[resource, limit], ...]
+      imap.setquota "#user/alice", [[:storage, 8192], [:message, "1024"]]
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "#user/alice (STORAGE 8192 MESSAGE 1024)", rcvd_cmd.args
+
+      # hash of { resource => limit, ... }
+      imap.setquota "#user/alice", {foo: 123, bar: 567}
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "#user/alice (FOO 123 BAR 567)",
+                   rcvd_cmd.args
+
+      # kwargs of resource: limit, ...
+      imap.setquota "#user/alice", annotation_storage: 9999, "message" => "999"
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "#user/alice (ANNOTATION-STORAGE 9999 message 999)",
+                   rcvd_cmd.args
+
+      # excludes nils (only in hash or kwarg forms)
+      imap.setquota "#user/alice", annotation_storage: 9999, message: nil
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "#user/alice (ANNOTATION-STORAGE 9999)",
+                   rcvd_cmd.args
+
       # Various argument errors
       assert_implicit_str_type_error do
         imap.setquota nil, 1234
@@ -38,9 +72,39 @@ class IMAPQuotaTest < Net::IMAP::TestCase
                                 "512.0 is not a valid number64") do
         imap.setquota "INBOX", 512.0
       end
+
       assert_raise_with_message(Net::IMAP::DataFormatError,
                                 '"512 620" is not a valid number64') do
         imap.setquota "INBOX", "512 620"
+      end
+
+      assert_raise_with_message(Net::IMAP::DataFormatError,
+                                /must not contain atom-specials/) do
+        imap.setquota "INBOX", ["[foo]", 620]
+      end
+
+      assert_raise_with_message(Net::IMAP::DataFormatError,
+                                "nil is not a valid number64") do
+        imap.setquota "INBOX", ["foo", 620, :extra]
+      end
+
+      assert_raise_with_message(Net::IMAP::DataFormatError,
+                                /must not contain atom-specials/) do
+        imap.setquota "INBOX", [["[foo]", 620]]
+      end
+
+      assert_raise_with_message(Net::IMAP::DataFormatError,
+                                '"bar" is not a valid number64') do
+        imap.setquota "INBOX", [["foo", "bar"]]
+      end
+
+      assert_implicit_ary_type_error do
+        imap.setquota "INBOX", [["foo", 123], "bar", 1234]
+      end
+
+      assert_raise_with_message(ArgumentError,
+                                /expected .*a nested array of .*arrays/) do
+        imap.setquota "INBOX", [["foo", 1234, "bar"]]
       end
     end
   end

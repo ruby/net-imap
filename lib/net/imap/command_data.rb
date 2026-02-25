@@ -327,6 +327,21 @@ module Net
       end
     end
 
+    # For now, this is just a simple wrapper around Atom.
+    #
+    # Symbol inputs are normalized: uppercased, and "_" is transformed "-".
+    # Strings are used as-is.
+    #
+    # TODO: Maybe convert this into its own CommandData subclass?
+    # TODO: Validate tagged-ext-label grammar (which is stricter than Atom).
+    TaggedExtLabel = ->(name) {
+      case name
+      in String then Atom[name]
+      in Symbol then TaggedExtLabel[name.to_s.upcase.tr(?_, ?-)]
+      else           TaggedExtLabel[Utils.implicit_str(name)]
+      end
+    }
+
     # Represents a IMAP +quoted+ string, which can encode any valid ASCII or
     # UTF-8 string, unless it contains any +CR+, +LF+, or +NULL+ bytes.
     #
