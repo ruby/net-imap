@@ -534,6 +534,51 @@ module Net
         resources.find { resource_name.casecmp? _1.name }
       end
 
+      # Returns QuotaData::Resource for the +STORAGE+ resource, if any.
+      #
+      # "STORAGE" is the physical space estimate, in units of 1024 octets, of
+      # the mailboxes governed by the quota root.
+      #
+      # ==== Required capability
+      # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
+      # <tt>QUOTA=RES-STORAGE</tt>
+      # [RFC9208 §5.1[https://www.rfc-editor.org/rfc/rfc9208#name-storage]].
+      def storage; self["STORAGE"] end
+
+      # Returns QuotaData::Resource for the +MESSAGE+ resource, if any.
+      #
+      # "MESSAGE" is the number of messages stored within the mailboxes governed
+      # by the quota root.
+      #
+      # ==== Required capability
+      # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
+      # <tt>QUOTA=RES-MESSAGE</tt>
+      # [RFC9208 §5.2[https://www.rfc-editor.org/rfc/rfc9208#name-message]].
+      def message; self["MESSAGE"] end
+
+      # Returns QuotaData::Resource for the +MAILBOX+ resource, if any.
+      #
+      # "MAILBOX" is the number of mailboxes governed by the quota root.
+      #
+      # ==== Required capability
+      # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
+      # <tt>QUOTA=RES-MAILBOX</tt>
+      # [RFC9208 §5.3[https://www.rfc-editor.org/rfc/rfc9208#name-mailbox]].
+      def mailbox; self["MAILBOX"] end
+
+      # Returns QuotaData::Resource for the +ANNOTATION-STORAGE+ resource, if any.
+      #
+      # "ANNOTATION-STORAGE" is the maximum size of all annotations
+      # [RFC5257[https://www.rfc-editor.org/rfc/rfc9208#RFC5257]], in units of
+      # 1024 octets, associated with all messages in the mailboxes governed by
+      # the quota root.
+      #
+      # ==== Required capability
+      # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
+      # <tt>QUOTA=RES-ANNOTATION-STORAGE</tt>
+      # [RFC9208 §5.4[https://www.rfc-editor.org/rfc/rfc9208#section-5.4]].
+      def annotation_storage; self["ANNOTATION-STORAGE"] end
+
       # QuotaData::Resource represents a single quota resource in an untagged
       # +QUOTA+ response.  QuotaData#resources returns an array of
       # QuotaData::Resource objects.
