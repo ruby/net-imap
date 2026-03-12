@@ -2208,6 +2208,10 @@ module Net
     #
     # +DELETED+::     The number of messages with the <tt>\Deleted</tt> flag.
     #
+    # +DELETED-STORAGE+::
+    #   The amount of storage space that can be reclaimed by
+    #   performing +EXPUNGE+ on the mailbox.
+    #
     # +SIZE+::
     #     The approximate size of the mailbox---must be greater than or equal to
     #     the sum of all messages' +RFC822.SIZE+ fetch item values.
@@ -2239,8 +2243,11 @@ module Net
     # {[RFC8483]}[https://www.rfc-editor.org/rfc/rfc8483.html].
     #
     # +DELETED+ must be supported when the server's capabilities includes
-    # +IMAP4rev2+.
-    # or <tt>QUOTA=RES-MESSAGES</tt>
+    # +IMAP4rev2+ or <tt>QUOTA=RES-MESSAGES</tt>
+    # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208.html].
+    #
+    # +DELETED-STORAGE+ requires the server's capabilities to include
+    # <tt>QUOTA=RES-STORAGE</tt>
     # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208.html].
     #
     # +HIGHESTMODSEQ+ requires the server's capabilities to include +CONDSTORE+

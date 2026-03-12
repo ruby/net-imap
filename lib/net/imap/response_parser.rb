@@ -1771,6 +1771,19 @@ module Net
       # RFC8474:
       # status-att-val =/ "MAILBOXID" SP "(" objectid ")"
       #         ; follows tagged-ext production from [RFC4466]
+      # RFC9208:
+      # status-att-val =/  status-att-deleted /
+      #                    status-att-deleted-storage
+      #
+      # status-att-deleted =  "DELETED" SP number
+      #                    ;; DELETED status data item MUST be supported
+      #                    ;; when the "QUOTA=RES-MESSAGE" capability is
+      #                    ;; advertised.
+      #
+      # status-att-deleted-storage =  "DELETED-STORAGE" SP number64
+      #                    ;; DELETED-STORAGE status data item MUST be
+      #                    ;; supported when the "QUOTA=RES-STORAGE"
+      #                    ;; capability is advertised.
       def status_att_val
         key = tagged_ext_label
         SP!
@@ -1778,14 +1791,15 @@ module Net
           case key
           when "MESSAGES"      then number              # RFC3501, RFC9051
           when "UNSEEN"        then number              # RFC3501, RFC9051
-          when "DELETED"       then number              # RFC3501, RFC9051
+          when "DELETED"       then number              # RFC9051, RFC9208
           when "UIDNEXT"       then nz_number           # RFC3501, RFC9051
           when "UIDVALIDITY"   then nz_number           # RFC3501, RFC9051
           when "RECENT"        then number              # RFC3501 (obsolete)
           when "SIZE"          then number64            # RFC8483, RFC9051
           when "HIGHESTMODSEQ" then mod_sequence_valzer # RFC7162
           when "MAILBOXID"     then parens__objectid    # RFC8474
-          when "APPENDLIMIT"   then NIL? ? nil : number  # RFC7889
+          when "APPENDLIMIT"   then NIL? ? nil : number # RFC7889
+          when "DELETED-STORAGE" then number64          # RFC9208
           else
             number? || ExtensionData.new(tagged_ext_val)
           end
