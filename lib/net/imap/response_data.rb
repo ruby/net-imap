@@ -463,6 +463,83 @@ module Net
       # Returns the mailbox name.
     end
 
+    # QuotaData represents the data in an untagged +QUOTA+ response.
+    #
+    # == Required capability
+    #
+    # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+    # capability, or a capability prefixed with <tt>QUOTA=RES-*</tt>
+    # [RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] for each supported
+    # resource type.
+    class QuotaData < Data.define(:quota_root, :resources)
+      # Validates and deeply freezes +quota_root+ and +resources+.
+      def initialize(quota_root:, resources:)
+        quota_root = -String(quota_root.to_str) rescue \
+          raise(TypeError, "expected quota_root to be a string")
+        resources  = Array(resources&.to_ary).freeze rescue \
+          raise(TypeError, "expected resources to be an array or nil")
+        resources.all? { _1 in Resource } or
+          raise TypeError, "expected all resources to be #{Resource}"
+        super
+      end
+
+      ##
+      # method: quota_root
+      # :call-seq: mailbox -> string
+      #
+      # The name of the quota root.
+
+      ##
+      # method: resources
+      # :call-seq: resources -> Array of QuotaData::Resource
+      #
+      # The list of quota resource names, usages, and limits.
+
+      # QuotaData::Resource represents a single quota resource in an untagged
+      # +QUOTA+ response.  QuotaData#resources returns an array of
+      # QuotaData::Resource objects.
+      #
+      # == Required capability
+      #
+      # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+      # capability, or a capability prefixed with <tt>QUOTA=RES-*</tt>
+      # [RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] for each supported
+      # resource type.
+      class Resource < Data.define(:name, :usage, :limit)
+        def initialize(name:, usage:, limit:)
+          name = -Atom[name].data
+          NumValidator.ensure_number64(usage)
+          NumValidator.ensure_number64(limit)
+          super
+        end
+
+        ##
+        # method: name
+        # :call-seq: name -> string
+        #
+        # The name of the quota resource type.
+        #
+        # For example: +STORAGE+, +MESSAGE+, +MAILBOX+, or +ANNOTATION-STORAGE+.
+        #
+        # See the IANA {IMAP Quota Resource Types
+        # registry}[https://www.iana.org/assignments/imap-capabilities#imap-capabilities-2]
+        # for standard resource type names, descriptions, and specifications.
+
+        ##
+        # method: usage
+        # :call-seq: usage -> Integer
+        #
+        # Current resource usage for the quota root.
+
+        ##
+        # method: limit
+        # :call-seq: limit -> Integer
+        #
+        # Resource limit imposed on the quota root.
+      end
+
+    end
+
     # MailboxQuota represents the data of an untagged +QUOTA+ response.
     #
     # IMAP#getquota returns an array of MailboxQuota objects.
