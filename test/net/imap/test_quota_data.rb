@@ -40,6 +40,30 @@ class QuotaDataTest < Net::IMAP::TestCase
     assert_raise(TypeError) do QuotaData["quota-root", [["storage", 10, 1]]] end
   end
 
+  test "#[resource_name]" do
+    resources = []
+    quota = QuotaData["root", resources]
+    assert_nil quota["storage"]
+    assert_nil quota["message"]
+
+    resources = [storage = QuotaData::Resource["STORAGE", 10_000, 99],
+                 message = QuotaData::Resource["MESSAGE",    100,  2]]
+    quota = QuotaData["root", resources]
+    assert_same storage, quota["storage"]
+    assert_same message, quota["message"]
+    assert_same storage, quota[:storage]
+    assert_same storage, quota[:STORAGE]
+
+    resources += [annotation = QuotaData::Resource["ANNOTATION-STORAGE", 99, 9]]
+    quota = QuotaData["root", resources]
+    assert_same storage, quota["storage"]
+    assert_same message, quota["message"]
+    assert_same storage, quota[:storage]
+    assert_same storage, quota[:STORAGE]
+    assert_same annotation, quota["ANNOTATION-STORAGE"]
+    assert_same annotation, quota[:annotation_storage]
+  end
+
   data "empty", {
     quote_data: QuotaData.new("a", []),
     expected:   MailboxQuota.new("a", nil, nil),
