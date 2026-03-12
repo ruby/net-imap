@@ -103,6 +103,46 @@ class QuotaDataTest < Net::IMAP::TestCase
   end
 
   data "empty", {
+    quota_data: QuotaData.new("empty"),
+    default_result: {},
+    usage_result:   {},
+    limit_result:   {},
+    block_yielded:  [],
+    block_result:   {},
+  }
+
+  data "non-empty", {
+    quota_data: QuotaData.new("non-empty", [
+      QuotaData::Resource["foo", 12,  100],
+      QuotaData::Resource["b-r", 99, 1000],
+    ]),
+    default_result: {foo: {usage: 12, limit: 100}, b_r: {usage: 99, limit: 1000}},
+    usage_result:   {foo:  12, b_r:   99},
+    limit_result:   {foo: 100, b_r: 1000},
+    block_result:   {"foo" => 88, "b-r" => 901},
+    block_yielded:  [
+      QuotaData::Resource["foo", 12,  100],
+      QuotaData::Resource["b-r", 99, 1000],
+    ],
+  }
+
+  test "#to_h" do |data|
+    quota   = data.fetch(:quota_data)
+    yielded = []
+    block   = -> { yielded << _1; [_1.name, _1.limit - _1.usage] }
+    assert_equal data.fetch(:default_result), quota.to_h
+    assert_equal data.fetch(:usage_result),   quota.to_h(:usage)
+    assert_equal data.fetch(:limit_result),   quota.to_h(:limit)
+    assert_equal data.fetch(:block_result),   quota.to_h(&block)
+    assert_equal data.fetch(:block_yielded),  yielded
+
+    assert_raise(ArgumentError) do quota.to_h(nil)        end
+    assert_raise(ArgumentError) do quota.to_h(:default)   end
+    assert_raise(ArgumentError) do quota.to_h(:other)     end
+    assert_raise(ArgumentError) do quota.to_h(:usage) { } end
+  end
+
+  data "empty", {
     quote_data: QuotaData.new("a", []),
     expected:   MailboxQuota.new("a", nil, nil),
   }, keep: true
