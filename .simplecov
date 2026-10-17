@@ -21,8 +21,10 @@ SimpleCov.configure do
   group "Config",     %w[lib/net/imap/config.rb
                          lib/net/imap/config]
 
+  group "SequenceSet", %w[lib/net/imap/sequence_set.rb]
+
   group "Data Types", %w[lib/net/imap/flags.rb
-                         lib/net/imap/sequence_set.rb] +
+                         lib/net/imap/utils.rb] +
                          [%r{lib/net/imap/\w*_data\.rb},
                           %r{lib/net/imap/\w*_result.rb},
                           %r{lib/net/imap/data_\w+\.rb}]
