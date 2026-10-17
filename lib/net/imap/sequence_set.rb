@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "set" unless defined?(::Set)
+require "set" unless defined?(::Set)  # simplecov:disable
 
 require_relative "utils"
 
