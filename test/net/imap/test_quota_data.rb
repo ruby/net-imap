@@ -5,6 +5,7 @@ require "test/unit"
 
 class QuotaDataTest < Net::IMAP::TestCase
   QuotaData     = Net::IMAP::QuotaData
+  MailboxQuota  = Net::IMAP::MailboxQuota
 
   DataFormatError = Net::IMAP::DataFormatError
 
@@ -38,6 +39,58 @@ class QuotaDataTest < Net::IMAP::TestCase
 
     assert_raise(TypeError) do QuotaData["quota-root", [["storage", 10, 1]]] end
   end
+
+  data "empty", {
+    quote_data: QuotaData.new("a", []),
+    expected:   MailboxQuota.new("a", nil, nil),
+  }, keep: true
+
+  data "STORAGE only", {
+    quote_data: QuotaData.new("b", [QuotaData::Resource["STORAGE", 1000, 12]]),
+    expected:   MailboxQuota.new("b", "1000", "12"),
+  }, keep: true
+
+  data "non-STORAGE only", {
+    quote_data:       QuotaData.new("c", [QuotaData::Resource["MESSAGE", 400, 2]]),
+    bug_compatible:   MailboxQuota.new("c", "400", "2"),
+  }, keep: true
+
+  data "multi with STORAGE", {
+    quote_data: QuotaData.new("d", [
+      QuotaData::Resource["MESSAGE", 1234, 56],
+      QuotaData::Resource["STORAGE", 9999, 99],
+    ]),
+    bug_compatible:   :raise,
+  }, keep: true
+
+  data "multi without STORAGE", {
+    quote_data: QuotaData.new("e", [
+      QuotaData::Resource["MESSAGE", 1000, 12],
+      QuotaData::Resource["MAILBOX",  500, 2],
+    ]),
+    bug_compatible:   :raise,
+  },
+  keep: true
+
+  def self.test_to_deprecated_mailbox_quota(behavior)
+    test "#to_deprecated_mailbox_quota(%p)" % [behavior] do |data|
+      quote_data = data.fetch(:quote_data)
+      expected   = data.fetch(behavior) { data.fetch(:expected) }
+
+      if expected == :raise
+        assert_raise(DataFormatError) do
+          quote_data.to_deprecated_mailbox_quota(behavior)
+        end
+      else
+        actual  = assert_warn("") {
+          quote_data.to_deprecated_mailbox_quota(behavior)
+        }
+        assert_equal expected, actual
+      end
+    end
+  end
+
+  test_to_deprecated_mailbox_quota(:bug_compatible)
 
   class ResourceTest < Net::IMAP::TestCase
 

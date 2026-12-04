@@ -495,6 +495,34 @@ module Net
       #
       # The list of quota resource names, usages, and limits.
 
+      # Converts +self+ to a MailboxQuota.
+      #
+      # MailboxQuota can only faithfully represent the +STORAGE+ quota resource.
+      #
+      # The +behavior+ argument controls how the conversion is handled when
+      # +self+ contains non-+STORAGE+ resources:
+      #
+      # [+:bug_compatible+]
+      #    For QuotaData with multiple quota resources, raise an exception.
+      #    Uses a single quota resource, regardless of type, with no warning.
+      #    With no quota resources, +usage+ and +limit+ are +nil+.
+      #
+      # Other behaviors will be added.
+      def to_deprecated_mailbox_quota(behavior)
+        case behavior
+        in :bug_compatible
+          if 1 < resources.count
+            raise DataFormatError,
+              "cannot convert #{inspect} to MailboxQuota " \
+              "when behavior is :bug_compatible"
+          end
+          resource = resources.first
+        end
+        resource in { usage:, limit: }
+        converted = MailboxQuota[quota_root, usage&.to_s, limit&.to_s]
+        converted
+      end
+
       # QuotaData::Resource represents a single quota resource in an untagged
       # +QUOTA+ response.  QuotaData#resources returns an array of
       # QuotaData::Resource objects.
