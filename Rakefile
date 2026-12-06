@@ -24,6 +24,7 @@ task "test:coverage:report" do
 
       minimum  98, per: group("Config")
       minimum  97, per: group("StringPrep")
+      minimum  99, per: group("SequenceSet")
       minimum  97, per: group("SASL")
       minimum  95, per: group("Data Types")
       minimum  94, per: group("Parser")
@@ -41,6 +42,7 @@ task "test:coverage:report" do
       minimum  80
 
       minimum  90, per: group("Data Types")
+      minimum  99, per: group("SequenceSet")
       minimum  85, per: group("Config")
       minimum  80, per: group("Client")
       minimum  80, per: group("Parser")
@@ -56,6 +58,7 @@ task "test:coverage:report" do
       minimum  88
 
       minimum 100, per: group("Config")
+      minimum  99, per: group("SequenceSet")
       minimum  90, per: group("Data Types")
       minimum  90, per: group("StringPrep")
       minimum  85, per: group("Client")
