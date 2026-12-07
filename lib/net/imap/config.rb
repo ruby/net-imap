@@ -518,6 +518,72 @@ module Net
           0.6r =>      0,
         }
 
+      # Controls whether +QUOTA+ responses are parsed as QuotaData and how
+      # QuotaData is converted into (deprecated) MailboxData.
+      #
+      # Changing the behavior of ResponseParser indirectly affects the +QUOTA+
+      # response data that is sent to IMAP#response_handlers, stored on
+      # IMAP#responses, and returned by IMAP#getquota and IMAP#getquotaroot.
+      #
+      # When `false`, QuotaData isn't converted into MailboxData.
+      #
+      # MailboxQuota can only faithfully represent the +STORAGE+ quota resource.
+      # This config option controls how this conversion behaves when +QUOTA+
+      # data contains non-+STORAGE+ resources.
+      #
+      # QuotaData and this config option were both added in +v0.6.9+.
+      #
+      # <em>NOTE:MailboxQuota will probably be removed in +v0.8.0+.</em>
+      # This config option will be removed when MailboxQuota is removed.
+      #
+      # ==== Options
+      #
+      # [+:bug_compatible+ <em>(original behavior)</em>]
+      #    Preserves original buggy behavior, which could raise an exception for
+      #    valid +QUOTA+ responses and misrepresents non-+STORAGE+ resourses.
+      #
+      #    <em>Not recommended</em>: Only kept for full backward compatibility,
+      #    without printing any warnings.
+      #
+      #    See QuotaData#to_deprecated_mailbox_quota for detailed behavior.
+      #
+      # [+:storage_or_first+ <em>(since +v0.6.9+)]
+      #    Mostly backward compatible:  Fixes parse errors for valid +QUOTA+
+      #    responses and prints a warning when non-STORAGE resources exist.
+      #
+      #    <em>Not recommended</em>:  Only kept for backward compatibility with
+      #    existing code which may have implemented workarounds for detecting
+      #    non-+STORAGE+ resources.
+      #
+      #    See QuotaData#to_deprecated_mailbox_quota for detailed behavior.
+      #
+      # [+:storage_or_nil+]
+      #    Mostly backward compatible:  Only converts the +STORAGE+ resource,
+      #    and prints warnings when non-STORAGE resources exist.
+      #
+      #    Recommended for simple backward compatility with code which expects
+      #    +STORAGE+ MailboxQuota data.  But, this may be incompatible with code
+      #    which implemented workarounds for detecting non-+STORAGE+ resources.
+      #
+      #    See QuotaData#to_deprecated_mailbox_quota for detailed behavior.
+      #
+      # [+false+ <em>(planned default for +v0.7.0+)</em>]
+      #    QuotaData isn't converted to MailboxQuota by ResponseParser#parse.
+      #
+      #    IMAP#responses, IMAP#getquota, and IMAP#getquotaroot will all return
+      #    QuotaData objects.
+      #
+      attr_accessor :use_deprecated_mailbox_quota, type: Enum[
+        :bug_compatible,
+        :storage_or_first,
+        :storage_or_nil,
+        false
+      ], defaults: {
+        0.0r => :bug_compatible,
+        0.6r => :storage_or_first,
+        0.7r => false,
+      }
+
       # Creates a new config object and initialize its attribute with +attrs+.
       #
       # If +parent+ is not given, the global config is used by default.

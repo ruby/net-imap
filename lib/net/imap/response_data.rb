@@ -465,6 +465,15 @@ module Net
 
     # QuotaData represents the data in an untagged +QUOTA+ response.
     #
+    # >>>
+    #   NOTE: QuotaData replaces MailboxQuota, which has been deprecated.
+    #   See Config#use_deprecated_mailbox_quota.
+    #
+    # IMAP#getquota returns an array of QuotaData objects.
+    #
+    # Net::IMAP#getquotaroot returns an array containing both MailboxQuotaRoot
+    # and QuotaData objects.
+    #
     # == Required capability
     #
     # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
@@ -521,13 +530,16 @@ module Net
       #
       #    Prints a warning (using +Kernel#warn+) when the QuotaData contains
       #    any non-storage resources.
+      #
+      # See Config#use_deprecated_mailbox_quota for parser configuration and
+      # backward compatibility recommendations.
       def to_deprecated_mailbox_quota(behavior)
         case behavior
         in :bug_compatible
           if 1 < resources.count
             raise DataFormatError,
               "cannot convert #{inspect} to MailboxQuota " \
-              "when behavior is :bug_compatible"
+              "when config.use_deprecated_mailbox_quota is :bug_compatible"
           end
           resource = resources.first
           silent   = true
@@ -648,6 +660,12 @@ module Net
     end
 
     # MailboxQuota represents the data of an untagged +QUOTA+ response.
+    #
+    # >>>
+    #   NOTE: MailboxQuota is deprecated and replaced by QuotaData.
+    #   MailboxQuota only returns the quota for the +STORAGE+ resource.  Other
+    #   resource types can only be viewed with QuotaData and
+    #   QuotaData::Resource.  See Config#use_deprecated_mailbox_quota.
     #
     # IMAP#getquota returns an array of MailboxQuota objects.
     #
