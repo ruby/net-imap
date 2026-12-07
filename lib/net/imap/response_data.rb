@@ -507,7 +507,20 @@ module Net
       #    Uses a single quota resource, regardless of type, with no warning.
       #    With no quota resources, +usage+ and +limit+ are +nil+.
       #
-      # Other behaviors will be added.
+      # [+:storage_or_first+]
+      #    Use the +STORAGE+ resource's usage and limit.  Otherwise, use the
+      #    first quota resource, regardless of type.  With no quota resources,
+      #    +usage+ and +limit+ are +nil+.
+      #
+      #    Prints a warning (using +Kernel#warn+) when the QuotaData contains
+      #    any non-storage resources.
+      #
+      # [+:storage_or_nil+]
+      #    Use the +STORAGE+ resource's usage and limit.  Otherwise, +usage+ and
+      #    +limit+ are +nil+.
+      #
+      #    Prints a warning (using +Kernel#warn+) when the QuotaData contains
+      #    any non-storage resources.
       def to_deprecated_mailbox_quota(behavior)
         case behavior
         in :bug_compatible
@@ -517,9 +530,19 @@ module Net
               "when behavior is :bug_compatible"
           end
           resource = resources.first
+          silent   = true
+        in :storage_or_first
+          resource = storage || resources.first
+        in :storage_or_nil
+          resource = storage
         end
         resource in { usage:, limit: }
         converted = MailboxQuota[quota_root, usage&.to_s, limit&.to_s]
+        if !silent && resources.any? { _1.name != "STORAGE" }
+          warn "Converting %p with non-STORAGE resources to %p (%p)" % [
+            self, converted, behavior
+          ]
+        end
         converted
       end
 
