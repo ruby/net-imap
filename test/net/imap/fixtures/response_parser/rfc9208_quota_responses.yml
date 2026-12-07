@@ -35,7 +35,7 @@
   rfc9208_4.1.3_example_1_buggy:
     :response: "* QUOTA \"#user/alice\" (STORAGE 54 111 MESSAGE 42 1000)\r\n"
     :test_type: :assert_parse_failure
-    :message: "BUG: multiple QUOTA resources are not yet supported"
+    :message: !ruby/regexp /\Acannot convert .*QuotaData.* to .*MailboxQuota/
 
   rfc9208_4.1.4_example:
     :response: "* STATUS INBOX (MESSAGES 12 DELETED 4 DELETED-STORAGE 8)\r\n"

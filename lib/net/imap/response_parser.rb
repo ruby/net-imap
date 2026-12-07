@@ -1449,7 +1449,7 @@ module Net
         name  = resource_name;  SP!
         usage = resource_usage; SP!
         limit = resource_limit
-        [name, usage, limit]
+        QuotaData::Resource[name:, usage:, limit:]
       end
 
       # NOTE: This preserves buggy behavior for backward compatibility:
@@ -1458,16 +1458,10 @@ module Net
       #
       # TODO: Add a config option to enable backwards compatible behavior.
       def QuotaData(quota_root, resources)
-        case resources
-        in []
-          MailboxQuota.new(quota_root, nil, nil)
-        in [[_name, usage, limit]]
-          # TODO: preserve quota resource type name
-          MailboxQuota.new(quota_root, usage.to_s, limit.to_s)
-        else
-          # TODO: return multiple quota resource types
-          parse_error("BUG: multiple QUOTA resources are not yet supported")
-        end
+        data = QuotaData.new(quota_root:, resources:)
+        data.to_deprecated_mailbox_quota(:bug_compatible)
+      rescue DataFormatError => ex
+        parse_error(ex.message)
       end
 
       # RFC9208 (QUOTA extension):

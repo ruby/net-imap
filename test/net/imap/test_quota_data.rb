@@ -1,0 +1,113 @@
+# frozen_string_literal: true
+
+require "net/imap"
+require "test/unit"
+
+class QuotaDataTest < Net::IMAP::TestCase
+  QuotaData     = Net::IMAP::QuotaData
+  MailboxQuota  = Net::IMAP::MailboxQuota
+
+  DataFormatError = Net::IMAP::DataFormatError
+
+  test "#initialize validates arguments" do
+    assert_raise(TypeError) do QuotaData[123456, nil] end
+    assert_raise(TypeError) do QuotaData["root", "invalid"] end
+    assert_raise(TypeError) do QuotaData["root", ["invalid"]] end
+  end
+
+  test "#quota_root is an implicitly frozen string" do
+    quota = QuotaData["quota-root", nil]
+    assert_same quota.quota_root, "quota-root"
+    assert quota.quota_root.frozen?
+  end
+
+  test "#resources is an implicitly frozen array of QuotaData::Resource data" do
+    quota = QuotaData["quota-root", nil]
+    assert_equal quota.resources, []
+    assert quota.quota_root.frozen?
+
+    resources = []
+    quota = QuotaData["quota-root", resources]
+    assert_same quota.resources, resources
+    assert quota.quota_root.frozen?
+
+    resources = [QuotaData::Resource["STORAGE", 10_000, 99],
+                 QuotaData::Resource["MESSAGE",    100,  2]]
+    quota = QuotaData["quota-root", resources]
+    assert_same quota.resources, resources
+    assert quota.quota_root.frozen?
+
+    assert_raise(TypeError) do QuotaData["quota-root", [["storage", 10, 1]]] end
+  end
+
+  data "empty", {
+    quote_data: QuotaData.new("a", []),
+    expected:   MailboxQuota.new("a", nil, nil),
+  }, keep: true
+
+  data "STORAGE only", {
+    quote_data: QuotaData.new("b", [QuotaData::Resource["STORAGE", 1000, 12]]),
+    expected:   MailboxQuota.new("b", "1000", "12"),
+  }, keep: true
+
+  data "non-STORAGE only", {
+    quote_data:       QuotaData.new("c", [QuotaData::Resource["MESSAGE", 400, 2]]),
+    bug_compatible:   MailboxQuota.new("c", "400", "2"),
+  }, keep: true
+
+  data "multi with STORAGE", {
+    quote_data: QuotaData.new("d", [
+      QuotaData::Resource["MESSAGE", 1234, 56],
+      QuotaData::Resource["STORAGE", 9999, 99],
+    ]),
+    bug_compatible:   :raise,
+  }, keep: true
+
+  data "multi without STORAGE", {
+    quote_data: QuotaData.new("e", [
+      QuotaData::Resource["MESSAGE", 1000, 12],
+      QuotaData::Resource["MAILBOX",  500, 2],
+    ]),
+    bug_compatible:   :raise,
+  },
+  keep: true
+
+  def self.test_to_deprecated_mailbox_quota(behavior)
+    test "#to_deprecated_mailbox_quota(%p)" % [behavior] do |data|
+      quote_data = data.fetch(:quote_data)
+      expected   = data.fetch(behavior) { data.fetch(:expected) }
+
+      if expected == :raise
+        assert_raise(DataFormatError) do
+          quote_data.to_deprecated_mailbox_quota(behavior)
+        end
+      else
+        actual  = assert_warn("") {
+          quote_data.to_deprecated_mailbox_quota(behavior)
+        }
+        assert_equal expected, actual
+      end
+    end
+  end
+
+  test_to_deprecated_mailbox_quota(:bug_compatible)
+
+  class ResourceTest < Net::IMAP::TestCase
+
+    test "#initialize validates arguments" do
+      assert_raise(NoMethodError) do QuotaData::Resource[nil, 999,   0] end
+      assert_raise(NoMethodError) do QuotaData::Resource[123, 999,   0] end
+      assert_raise(ArgumentError) do QuotaData::Resource["name", nil,   0] end
+      assert_raise(ArgumentError) do QuotaData::Resource["name", "1",   0] end
+      assert_raise(ArgumentError) do QuotaData::Resource["name", 456, nil] end
+      assert_raise(ArgumentError) do QuotaData::Resource["name", 456, "2"] end
+    end
+
+    test "#name is an implicitly frozen string" do
+      resource = QuotaData::Resource["name", 1000, 0]
+      assert_same "name", resource.name
+      assert resource.name.frozen?
+    end
+  end
+
+end
