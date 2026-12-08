@@ -441,10 +441,10 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
   end
 
   test "#at(invalid), argument type errors" do
-    assert_implicit_integer_type_error do SequenceSet.full[nil] end
-    assert_implicit_integer_type_error do SequenceSet.full["1"] end
-    assert_implicit_integer_type_error do SequenceSet.full.at(nil) end
-    assert_implicit_integer_type_error do SequenceSet.full.at("1") end
+    assert_implicit_int_type_error do SequenceSet.full[nil] end
+    assert_implicit_int_type_error do SequenceSet.full["1"] end
+    assert_implicit_int_type_error do SequenceSet.full.at(nil) end
+    assert_implicit_int_type_error do SequenceSet.full.at("1") end
   end
 
   test "#ordered_at(non-negative index)" do
@@ -480,8 +480,8 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
   end
 
   test "#ordered_at(invalid), argument type errors" do
-    assert_implicit_integer_type_error do SequenceSet.full.ordered_at(nil) end
-    assert_implicit_integer_type_error do SequenceSet.full.ordered_at("1") end
+    assert_implicit_int_type_error do SequenceSet.full.ordered_at(nil) end
+    assert_implicit_int_type_error do SequenceSet.full.ordered_at("1") end
   end
 
   test "#[start, length]" do
@@ -500,13 +500,13 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
   end
 
   test "#[], argument type errors" do
-    assert_implicit_integer_type_error do SequenceSet.full[nil] end
-    assert_implicit_integer_type_error do SequenceSet.full["1"] end
-    assert_implicit_integer_type_error do SequenceSet.full[nil, 1] end
-    assert_implicit_integer_type_error do SequenceSet.full["1", 1] end
-    assert_implicit_integer_type_error do SequenceSet.full[1, nil] end
-    assert_implicit_integer_type_error do SequenceSet.full[1, "1"] end
-    assert_implicit_integer_type_error do SequenceSet.full["1".."2"] end
+    assert_implicit_int_type_error do SequenceSet.full[nil] end
+    assert_implicit_int_type_error do SequenceSet.full["1"] end
+    assert_implicit_int_type_error do SequenceSet.full[nil, 1] end
+    assert_implicit_int_type_error do SequenceSet.full["1", 1] end
+    assert_implicit_int_type_error do SequenceSet.full[1, nil] end
+    assert_implicit_int_type_error do SequenceSet.full[1, "1"] end
+    assert_implicit_int_type_error do SequenceSet.full["1".."2"] end
   end
 
   test "#slice(start, length) -> nil, for negative length" do
@@ -1178,13 +1178,13 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
   end
 
   test "#min(invalid), argument type errors" do
-    assert_implicit_integer_type_error do SequenceSet.full.min("1") end
-    assert_implicit_integer_type_error do SequenceSet.full.min(nil) end
+    assert_implicit_int_type_error do SequenceSet.full.min("1") end
+    assert_implicit_int_type_error do SequenceSet.full.min(nil) end
   end
 
   test "#max(invalid), argument type errors" do
-    assert_implicit_integer_type_error do SequenceSet.full.max("1") end
-    assert_implicit_integer_type_error do SequenceSet.full.max(nil) end
+    assert_implicit_int_type_error do SequenceSet.full.max("1") end
+    assert_implicit_int_type_error do SequenceSet.full.max(nil) end
   end
 
   test "#minmax" do
@@ -1251,13 +1251,13 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
 
   test "#slice!, argument type errors" do
     set = SequenceSet.new 1..20
-    assert_implicit_integer_type_error do set.slice!(nil) end
-    assert_implicit_integer_type_error do set.slice!("1") end
-    assert_implicit_integer_type_error do set.slice!(nil, 1) end
-    assert_implicit_integer_type_error do set.slice!("1", 1) end
-    assert_implicit_integer_type_error do set.slice!(1, nil) end
-    assert_implicit_integer_type_error do set.slice!(1, "1") end
-    assert_implicit_integer_type_error do set.slice!("1".."2") end
+    assert_implicit_int_type_error do set.slice!(nil) end
+    assert_implicit_int_type_error do set.slice!("1") end
+    assert_implicit_int_type_error do set.slice!(nil, 1) end
+    assert_implicit_int_type_error do set.slice!("1", 1) end
+    assert_implicit_int_type_error do set.slice!(1, nil) end
+    assert_implicit_int_type_error do set.slice!(1, "1") end
+    assert_implicit_int_type_error do set.slice!("1".."2") end
   end
 
   test "#delete_at" do
@@ -1274,8 +1274,8 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
 
   test "#delete_at, argument type errors" do
     set = SequenceSet.new 1..20
-    assert_implicit_integer_type_error do set.delete_at(nil) end
-    assert_implicit_integer_type_error do set.delete_at("1") end
+    assert_implicit_int_type_error do set.delete_at(nil) end
+    assert_implicit_int_type_error do set.delete_at("1") end
   end
 
   test "#include_star?" do

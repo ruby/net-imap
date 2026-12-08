@@ -204,10 +204,15 @@ class Net::IMAP::TestCase < Test::Unit::TestCase
     end
   end
 
-  def assert_implicit_integer_type_error(&)
-    msg = /\Ano implicit conversion (from|of) \w+ (in)?to Integer\z/
+  def assert_implicit_type_error(type, &)
+    msg = /\Ano implicit conversion (from|of) \w+ (in)?to #{type}\z/
     assert_raise_with_message(TypeError, msg, &)
   end
+
+  def assert_implicit_ary_type_error(&)  = assert_implicit_type_error(Array,   &)
+  def assert_implicit_hash_type_error(&) = assert_implicit_type_error(Hash,    &)
+  def assert_implicit_int_type_error(&)  = assert_implicit_type_error(Integer, &)
+  def assert_implicit_str_type_error(&)  = assert_implicit_type_error(String,  &)
 
   def assert_stream_closed_error
     assert_local_raise(IOError, /\A(?:stream closed|closed stream)\z/) do

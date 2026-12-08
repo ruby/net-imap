@@ -2107,31 +2107,82 @@ module Net
     end
 
     # Sends a {SETQUOTA command [RFC2087 §4.1]}[https://www.rfc-editor.org/rfc/rfc2087#section-4.1]
-    # along with the specified +quota_root+ and +storage_limit+.  If
-    # +storage_limit+ is +nil+, resource limits are unset for that quota root.
-    # If +storage_limit+ is a number, it sets the +STORAGE+ resource limit.
+    # along with the specified +quota_root+ and +limits+.
+    #
+    # Resource limits for the named quota root will be changed to +limits+.  Any
+    # previous limits for the named quota root that are not explicitly named
+    # will be discarded.
+    #
+    # Typically one needs to be logged in as a server admin for this to work.
+    #
+    # *NOTE:* Full support for +QUOTA+ resources other than +STORAGE+ requires
+    # setting <tt>config.use_deprecated_mailbox_quota = false</tt>.  See
+    # Config#use_deprecated_mailbox_quota and
+    # QuotaData#to_deprecated_mailbox_quota for more details.
+    #
+    # When +limits+ is +nil+, all resource limits are unset for that quota root.
+    #
+    # When +limits+ is a number, it sets the +STORAGE+ resource limit and unsets
+    # all others.
     #
     #   imap.setquota "#user/alice", 100
     #   imap.getquota "#user/alice"
     #   # => [#<struct Net::IMAP::MailboxQuota mailbox="#user/alice" usage=54 quota=100>]
     #
-    # Typically one needs to be logged in as a server admin for this to work.
+    # When +limits+ is a hash of resource type names and limits, the resource
+    # limits for the named quota root are changed to those limits.
     #
-    # *NOTE:* Currently, Net::IMAP only supports setting +STORAGE+ quota limits.
+    #   imap.setquota "#user/alice", { storage: 1024, message: 100 }
+    #   imap.getquota "#user/alice"
+    #   # => [#<data Net::IMAP::QuotaData root="#user/alice"
+    #   #       resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1024>,
+    #   #                  #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>]
+    #
+    # Symbol resource names will have underscores transformed into dashes, so
+    # +:annotation_storage+ can be used instead of <tt>ANNOTATION-STORAGE</tt>.
+    #
+    # +limits+ may also be given as an array (nested or flat) of resource types
+    # and limits.  For example, the following commands are all identical:
+    #
+    #   imap.setquota "#user/alice", {storage: 1024, message: 100}
+    #   imap.setquota "#user/alice", storage: 1024, message: 100
+    #   imap.setquota "#user/alice", [[:storage, 1024], [:message, 100]]
+    #   imap.setquota "#user/alice", [:storage, 1024, :message, 100]
+    #   imap.setquota "#user/alice", %w[STORAGE 1024 MESSAGE 100]
     #
     # Related: #getquota, #getquotaroot
     #
     # ==== Capabilities
     #
-    # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
-    # capability, or a capability prefixed with <tt>QUOTA=RES-*</tt>
-    # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208] for each supported
-    # resource type.
-    def setquota(quota_root, storage_limit)
-      if storage_limit.nil?
+    # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]], or
+    # +QUOTASET+ {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208] and a
+    # capability prefixed with <tt>QUOTA=RES-*</tt> for each supported resource
+    # type.
+    def setquota(quota_root, limits)
+      quota_root = Utils.implicit_str(quota_root)
+      if limits.nil?
         list = []
+      elsif limits.respond_to?(:to_hash) && (limits = Utils.implicit_hash(limits))
+        list = limits.compact.each_pair.flat_map do |resource, limit|
+          [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+        end
+      elsif limits.respond_to?(:to_ary) && (limits = Utils.implicit_ary(limits))
+        if limits.first.respond_to?(:to_ary)
+          list = limits.flat_map {|resource_limit|
+            resource_limit = Utils.implicit_ary(resource_limit)
+            unless Array(resource_limit) in [resource, limit]
+              raise ArgumentError, "expected limits to be a nested array of " \
+                                   "[resource, limit] arrays"
+            end
+            [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+          }
+        else
+          list = limits.each_slice(2).flat_map {|resource, limit|
+            [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+          }
+        end
       else
-        list = ["STORAGE", NumValidator.coerce_number64(storage_limit)]
+        list = ["STORAGE", NumValidator.coerce_number64(limits)]
       end
       send_command("SETQUOTA", quota_root, list)
     end
@@ -4010,10 +4061,7 @@ module Net
     end
 
     def convert_return_opts(unconverted)
-      return_opts = Array.try_convert(unconverted) or
-        raise TypeError, "expected return options to be Array, got %s" % [
-          unconverted.class
-        ]
+      return_opts = Utils.implicit_ary(unconverted)
       return_opts.map {|opt|
         case opt
         when Symbol                 then opt.to_s
