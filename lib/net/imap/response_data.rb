@@ -471,7 +471,7 @@ module Net
     #
     # IMAP#getquota returns an array of QuotaData objects.
     #
-    # Net::IMAP#getquotaroot returns an array containing both MailboxQuotaRoot
+    # IMAP#getquotaroot returns an array containing both MailboxQuotaRoot
     # and QuotaData objects.
     #
     # == Required capability
@@ -500,9 +500,9 @@ module Net
 
       ##
       # :method: resources
-      # :call-seq: resources -> Array of QuotaData::Resource
+      # :call-seq: resources -> array of resources
       #
-      # The list of quota resource names, usages, and limits.
+      # The list of quota Resource objects: names, usages, and limits
 
       # Converts +self+ to a MailboxQuota.
       #
@@ -669,7 +669,7 @@ module Net
     #
     # IMAP#getquota returns an array of MailboxQuota objects.
     #
-    # Net::IMAP#getquotaroot returns an array containing both MailboxQuotaRoot
+    # IMAP#getquotaroot returns an array containing both MailboxQuotaRoot
     # and MailboxQuota objects.
     #
     # == Required capability
