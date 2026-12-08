@@ -558,14 +558,11 @@ module Net
         converted
       end
 
-      # :call-seq: quota_data[resource_name] -> QuotaData::Resource or nil
-      #
       # Returns the first resource matching +resource_name+, which can be a
-      # string or a symbol, upper or lower case, and <tt>"_"</tt> can be used
-      # instead of <tt>"-"</tt>.
+      # string or a symbol, upper or lower case.  When +resource_name+ is a
+      # symbol, <tt>"_"</tt> will be translated to <tt>"-"</tt>.
       def [](resource_name)
-        resource_name = resource_name.name if resource_name in Symbol
-        resource_name = String(resource_name.to_str).tr(?_, ?-)
+        resource_name = TaggedExtLabel[resource_name].data
         resources.find { resource_name.casecmp? _1.name }
       end
 
