@@ -587,7 +587,6 @@ module Net
   # - #getquotaroot: returns the list of quota roots for a mailbox, as well as
   #   their resource usage and limits.
   # - #setquota: sets the resource limits for a given quota root.
-  #   +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
   #
   # ==== RFC2177: +IDLE+
   # Folded into IMAP4rev2[https://www.rfc-editor.org/rfc/rfc9051] and also included
@@ -714,9 +713,12 @@ module Net
   # - #getquota: returns the resource usage and limits for a quota root
   # - #getquotaroot: returns the list of quota roots for a mailbox, as well as
   #   their resource usage and limits.
-  # - #setquota: sets the resource limits for a given quota root.
-  #   +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
   # - Updates #status with <tt>"DELETED"</tt> and +DELETED-STORAGE+ attributes.
+  #
+  # ==== RFC9208: <tt>QUOTASET</tt>
+  # - Obsoletes the +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+  #   extension.
+  # - #setquota: sets the resource limits for a given quota root.
   #
   # ==== RFC9394: +PARTIAL+
   # - Updates #search, #uid_search with the +PARTIAL+ return option which adds
