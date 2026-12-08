@@ -109,6 +109,9 @@ class QuotaDataTest < Net::IMAP::TestCase
   data "non-STORAGE only", {
     quote_data:       QuotaData.new("c", [QuotaData::Resource["MESSAGE", 400, 2]]),
     bug_compatible:   MailboxQuota.new("c", "400", "2"),
+    storage_or_nil:   MailboxQuota.new("c", nil, nil),
+    storage_or_first: MailboxQuota.new("c", "400", "2"),
+    warning:          true
   }, keep: true
 
   data "multi with STORAGE", {
@@ -117,6 +120,9 @@ class QuotaDataTest < Net::IMAP::TestCase
       QuotaData::Resource["STORAGE", 9999, 99],
     ]),
     bug_compatible:   :raise,
+    storage_or_nil:   MailboxQuota.new("d", "9999", "99"),
+    storage_or_first: MailboxQuota.new("d", "9999", "99"),
+    warning:          true
   }, keep: true
 
   data "multi without STORAGE", {
@@ -125,6 +131,9 @@ class QuotaDataTest < Net::IMAP::TestCase
       QuotaData::Resource["MAILBOX",  500, 2],
     ]),
     bug_compatible:   :raise,
+    storage_or_nil:   MailboxQuota.new("e",    nil,  nil),
+    storage_or_first: MailboxQuota.new("e", "1000", "12"),
+    warning:          true
   },
   keep: true
 
@@ -138,7 +147,8 @@ class QuotaDataTest < Net::IMAP::TestCase
           quote_data.to_deprecated_mailbox_quota(behavior)
         end
       else
-        actual  = assert_warn("") {
+        warning = expected_convert_warning(behavior, data)
+        actual  = assert_warn(warning) {
           quote_data.to_deprecated_mailbox_quota(behavior)
         }
         assert_equal expected, actual
@@ -147,6 +157,15 @@ class QuotaDataTest < Net::IMAP::TestCase
   end
 
   test_to_deprecated_mailbox_quota(:bug_compatible)
+  test_to_deprecated_mailbox_quota(:storage_or_nil)
+  test_to_deprecated_mailbox_quota(:storage_or_first)
+
+  def expected_convert_warning(type, data)
+    return "" if type == :bug_compatible
+    warning = data.fetch(:warning, "")
+    return warning unless warning == true
+    /Converting .* with non-STORAGE resources .* \(#{type.inspect}\)/
+  end
 
   class ResourceTest < Net::IMAP::TestCase
 

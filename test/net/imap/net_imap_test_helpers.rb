@@ -27,6 +27,9 @@ module NetIMAPTestHelpers
         raise "#{name} is already defined" if instance_methods.include?(name)
         # warn "define_method :#{name} = #{type}..."
 
+        config  = test[:config]
+        warning = test[:warning]
+
         case type
 
         when :parser_assert_equal
@@ -37,11 +40,18 @@ module NetIMAPTestHelpers
           define_method name do
             with_debug do
               parser = Net::IMAP::ResponseParser.new
-              actual = parser.parse response
+              parser.config.update(**config) if config
+              if warning
+                actual = assert_warn(warning) { parser.parse response }
+              else
+                actual = parser.parse response
+              end
               binding.irb if debug
               assert_equal expected, actual
             rescue Test::Unit::AssertionFailedError
-              puts YAML.dump name => {response: response, expected: actual}
+              puts YAML.dump name => {
+                tests: {response:, config:, warning:, expected: actual}
+              }
               raise
             end
           end
@@ -52,9 +62,10 @@ module NetIMAPTestHelpers
           define_method name do
             with_debug do
               parser = Net::IMAP::ResponseParser.new
-              actual = parser.parse response
+              parser.config.update(**config) if config
+              expected = parser.parse response
               puts YAML.dump "tests" => {
-                name => {response: response, expected: actual}
+                name => { response:, config:, expected: }.compact
               }
               pend "update tests with expected data..."
             end
@@ -65,8 +76,10 @@ module NetIMAPTestHelpers
           message  = test.fetch(:message)
 
           define_method name do
+            parser = Net::IMAP::ResponseParser.new
+            parser.config.update(**config) if config
             err = assert_raise(Net::IMAP::ResponseParseError) do
-              Net::IMAP::ResponseParser.new.parse response
+              parser.parse response
             end
             assert_match(message, err.message)
           end

@@ -1,14 +1,31 @@
 ---
 :tests:
 
-  rfc9208_4.1.1_example:
+  rfc9208_4.1.1_example_original_config:
     :response: "* QUOTA \"!partition/sda4\" (STORAGE 104 10923847)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: :bug_compatible
     :expected: !ruby/struct:Net::IMAP::UntaggedResponse
       name: QUOTA
       data: !ruby/struct:Net::IMAP::MailboxQuota
         mailbox: "!partition/sda4"
         usage: '104'
         quota: '10923847'
+      raw_data: "* QUOTA \"!partition/sda4\" (STORAGE 104 10923847)\r\n"
+
+  rfc9208_4.1.1_example:
+    :response: "* QUOTA \"!partition/sda4\" (STORAGE 104 10923847)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: false
+    :expected: !ruby/struct:Net::IMAP::UntaggedResponse
+      name: QUOTA
+      data: !ruby/data:Net::IMAP::QuotaData
+        quota_root: "!partition/sda4"
+        resources:
+        - !ruby/data:Net::IMAP::QuotaData::Resource
+          name: STORAGE
+          usage: 104
+          limit: 10923847
       raw_data: "* QUOTA \"!partition/sda4\" (STORAGE 104 10923847)\r\n"
 
   rfc9208_4.1.2_example_1:
@@ -22,8 +39,10 @@
         - "!partition/sda4"
       raw_data: "* QUOTAROOT INBOX \"#user/alice\" \"!partition/sda4\"\r\n"
 
-  rfc9208_4.1.2_example_2:
+  rfc9208_4.1.2_example_2_original_config:
     :response: "* QUOTA \"#user/alice\" (MESSAGE 42 1000)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: :bug_compatible
     :expected: !ruby/struct:Net::IMAP::UntaggedResponse
       name: QUOTA
       data: !ruby/struct:Net::IMAP::MailboxQuota
@@ -32,10 +51,59 @@
         quota: '1000'
       raw_data: "* QUOTA \"#user/alice\" (MESSAGE 42 1000)\r\n"
 
+  rfc9208_4.1.2_example_2:
+    :response: "* QUOTA \"#user/alice\" (MESSAGE 42 1000)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: false
+    :expected: !ruby/struct:Net::IMAP::UntaggedResponse
+      name: QUOTA
+      data: !ruby/data:Net::IMAP::QuotaData
+        quota_root: "#user/alice"
+        resources:
+        - !ruby/data:Net::IMAP::QuotaData::Resource
+          name: MESSAGE
+          usage: 42
+          limit: 1000
+      raw_data: "* QUOTA \"#user/alice\" (MESSAGE 42 1000)\r\n"
+
   rfc9208_4.1.3_example_1_buggy:
     :response: "* QUOTA \"#user/alice\" (STORAGE 54 111 MESSAGE 42 1000)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: :bug_compatible
     :test_type: :assert_parse_failure
     :message: !ruby/regexp /\Acannot convert .*QuotaData.* to .*MailboxQuota/
+
+  rfc9208_4.1.3_example_1_warning:
+    :response: "* QUOTA \"#user/alice\" (STORAGE 54 111 MESSAGE 42 1000)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: :storage_or_nil
+    :warning: !ruby/regexp /\AConverting .*QuotaData.* with non-STORAGE/
+    :expected: !ruby/struct:Net::IMAP::UntaggedResponse
+      name: QUOTA
+      data: !ruby/struct:Net::IMAP::MailboxQuota
+        mailbox: "#user/alice"
+        usage: '54'
+        quota: '111'
+      raw_data: "* QUOTA \"#user/alice\" (STORAGE 54 111 MESSAGE 42 1000)\r\n"
+
+  rfc9208_4.1.3_example_1:
+    :response: "* QUOTA \"#user/alice\" (STORAGE 54 111 MESSAGE 42 1000)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: false
+    :expected: !ruby/struct:Net::IMAP::UntaggedResponse
+      name: QUOTA
+      data: !ruby/data:Net::IMAP::QuotaData
+        quota_root: "#user/alice"
+        resources:
+        - !ruby/data:Net::IMAP::QuotaData::Resource
+          name: STORAGE
+          usage: 54
+          limit: 111
+        - !ruby/data:Net::IMAP::QuotaData::Resource
+          name: MESSAGE
+          usage: 42
+          limit: 1000
+      raw_data: "* QUOTA \"#user/alice\" (STORAGE 54 111 MESSAGE 42 1000)\r\n"
 
   rfc9208_4.1.4_example:
     :response: "* STATUS INBOX (MESSAGES 12 DELETED 4 DELETED-STORAGE 8)\r\n"
@@ -49,14 +117,31 @@
           DELETED-STORAGE: 8
       raw_data: "* STATUS INBOX (MESSAGES 12 DELETED 4 DELETED-STORAGE 8)\r\n"
 
-  rfc9208_4.2.1_example:
+  rfc9208_4.2.1_example_original_config:
     :response: "* QUOTA \"\" (STORAGE 10 512)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: :bug_compatible
     :expected: !ruby/struct:Net::IMAP::UntaggedResponse
       name: QUOTA
       data: !ruby/struct:Net::IMAP::MailboxQuota
         mailbox: ''
         usage: '10'
         quota: '512'
+      raw_data: "* QUOTA \"\" (STORAGE 10 512)\r\n"
+
+  rfc9208_4.2.1_example:
+    :response: "* QUOTA \"\" (STORAGE 10 512)\r\n"
+    :config:
+      :use_deprecated_mailbox_quota: false
+    :expected: !ruby/struct:Net::IMAP::UntaggedResponse
+      name: QUOTA
+      data: !ruby/data:Net::IMAP::QuotaData
+        quota_root: ''
+        resources:
+        - !ruby/data:Net::IMAP::QuotaData::Resource
+          name: STORAGE
+          usage: 10
+          limit: 512
       raw_data: "* QUOTA \"\" (STORAGE 10 512)\r\n"
 
   rfc9208_4.2.2_example_1:

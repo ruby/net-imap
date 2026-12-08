@@ -581,13 +581,13 @@ module Net
   #   and +SPECIAL-USE+.</em>
   #
   # ==== RFC2087: +QUOTA+
-  # +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
   # - Obsoleted by <tt>QUOTA=RES-*</tt> [RFC9208[https://www.rfc-editor.org/rfc/rfc9208]],
   #   although the commands are backward compatible.
   # - #getquota: returns the resource usage and limits for a quota root
   # - #getquotaroot: returns the list of quota roots for a mailbox, as well as
   #   their resource usage and limits.
   # - #setquota: sets the resource limits for a given quota root.
+  #   +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
   #
   # ==== RFC2177: +IDLE+
   # Folded into IMAP4rev2[https://www.rfc-editor.org/rfc/rfc9051] and also included
@@ -709,13 +709,13 @@ module Net
   # - Updates #status with support for the +MAILBOXID+ status attribute.
   #
   # ==== RFC9208: <tt>QUOTA=RES-*</tt>
-  # +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
   # - Obsoletes the +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
   #   extension and provides strict semantics for different resource types.
   # - #getquota: returns the resource usage and limits for a quota root
   # - #getquotaroot: returns the list of quota roots for a mailbox, as well as
   #   their resource usage and limits.
   # - #setquota: sets the resource limits for a given quota root.
+  #   +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
   # - Updates #status with <tt>"DELETED"</tt> and +DELETED-STORAGE+ attributes.
   #
   # ==== RFC9394: +PARTIAL+
@@ -2056,9 +2056,10 @@ module Net
     # to both admin and user.  If this mailbox exists, it returns an array
     # containing objects of type MailboxQuotaRoot and MailboxQuota.
     #
-    # *NOTE:* Currently, Net::IMAP only supports +QUOTA+ responses with a single
-    # resource type.  This is usually +STORAGE+, but you may need to verify this
-    # with UntaggedResponse#raw_data.
+    # *NOTE:* Full support for +QUOTA+ responses requires setting
+    # <tt>config.use_deprecated_mailbox_quota = false</tt>.  See
+    # Config#use_deprecated_mailbox_quota and
+    # QuotaData#to_deprecated_mailbox_quota for more details.
     #
     # Related: #getquota, #setquota, MailboxQuotaRoot, MailboxQuota
     #
@@ -2085,9 +2086,10 @@ module Net
     # The names of quota roots that are applicable to a particular mailbox can
     # be discovered with #getquotaroot.
     #
-    # *NOTE:* Currently, Net::IMAP only supports +QUOTA+ responses with a single
-    # resource type.  This is usually +STORAGE+, but you may need to verify this
-    # with UntaggedResponse#raw_data.
+    # *NOTE:* Full support for +QUOTA+ responses requires setting
+    # <tt>config.use_deprecated_mailbox_quota = false</tt>.  See
+    # Config#use_deprecated_mailbox_quota and
+    # QuotaData#to_deprecated_mailbox_quota for more details.
     #
     # Related: #getquotaroot, #setquota, MailboxQuota
     #

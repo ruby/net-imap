@@ -1452,14 +1452,12 @@ module Net
         QuotaData::Resource[name:, usage:, limit:]
       end
 
-      # NOTE: This preserves buggy behavior for backward compatibility:
-      # * The resource name isn't preserved (it's assumed to be "STORAGE").
-      # * More than one resource type raises a parse error.
-      #
-      # TODO: Add a config option to enable backwards compatible behavior.
+      # May raise when config.use_deprecated_mailbox_quota is :bug_compatible.
       def QuotaData(quota_root, resources)
         data = QuotaData.new(quota_root:, resources:)
-        data.to_deprecated_mailbox_quota(:bug_compatible)
+        behavior = config.use_deprecated_mailbox_quota \
+          and data = data.to_deprecated_mailbox_quota(behavior)
+        data
       rescue DataFormatError => ex
         parse_error(ex.message)
       end
