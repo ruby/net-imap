@@ -2128,6 +2128,7 @@ module Net
     # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208] for each supported
     # resource type.
     def setquota(quota_root, storage_limit)
+      quota_root = Utils.implicit_str(quota_root)
       if storage_limit.nil?
         list = []
       else
@@ -4010,10 +4011,7 @@ module Net
     end
 
     def convert_return_opts(unconverted)
-      return_opts = Array.try_convert(unconverted) or
-        raise TypeError, "expected return options to be Array, got %s" % [
-          unconverted.class
-        ]
+      return_opts = Utils.implicit_ary(unconverted)
       return_opts.map {|opt|
         case opt
         when Symbol                 then opt.to_s

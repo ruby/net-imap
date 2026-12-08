@@ -29,6 +29,11 @@ class IMAPQuotaTest < Net::IMAP::TestCase
       assert_equal "SETQUOTA",            rcvd_cmd.name
       assert_equal '"" ()',               rcvd_cmd.args
 
+      # Various argument errors
+      assert_implicit_str_type_error do
+        imap.setquota nil, 1234
+      end
+
       assert_raise_with_message(Net::IMAP::DataFormatError,
                                 "512.0 is not a valid number64") do
         imap.setquota "INBOX", 512.0

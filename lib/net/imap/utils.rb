@@ -11,17 +11,22 @@ module Net
       module_function
 
       # Something like this exists in ruby's C API.  Why not in ruby's ruby?
-      def implicit_int(input)
-        Integer.try_convert(input) or
+      def implicit_convert(type, input)
+        type.try_convert(input) or
           raise TypeError, case input
             when nil
-              "no implicit conversion from %p to Integer" % [input]
+              "no implicit conversion from %p to %s" % [input, type]
             when true, false
-              "no implicit conversion of %p into Integer" % [input]
+              "no implicit conversion of %p into %s" % [input, type]
             else
-              "no implicit conversion of %s into Integer" % [input.class.name]
+              "no implicit conversion of %s into %s" % [input.class.name, type]
             end
       end
+
+      def implicit_ary(input)  = implicit_convert(Array,   input)
+      def implicit_hash(input) = implicit_convert(Hash,    input)
+      def implicit_int(input)  = implicit_convert(Integer, input)
+      def implicit_str(input)  = implicit_convert(String,  input)
 
       if defined?(Ractor.shareable_proc)
         def shareable

@@ -133,10 +133,10 @@ class IMAPSearchTest < Net::IMAP::TestCase
       assert_raise(ArgumentError) do
         imap.search("RETURN (foo bar) ALL", return: %w[foo bar])
       end
-      assert_raise(TypeError) do
+      assert_implicit_ary_type_error do
         imap.search("ALL", return: "foo bar")
       end
-      assert_raise(TypeError) do
+      assert_implicit_ary_type_error do
         imap.search(["retURN", "foo bar", "ALL"])
       end
     end
