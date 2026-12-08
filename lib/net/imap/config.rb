@@ -547,7 +547,7 @@ module Net
       #
       #    See QuotaData#to_deprecated_mailbox_quota for detailed behavior.
       #
-      # [+:storage_or_first+ <em>(since +v0.6.9+)]
+      # [+:storage_or_first+ <em>(since +v0.6.9+)</em>]
       #    Mostly backward compatible:  Fixes parse errors for valid +QUOTA+
       #    responses and prints a warning when non-STORAGE resources exist.
       #
