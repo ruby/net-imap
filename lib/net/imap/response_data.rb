@@ -466,7 +466,7 @@ module Net
     # QuotaData represents the data in an untagged +QUOTA+ response.
     #
     # >>>
-    #   NOTE: QuotaData replaces MailboxQuota, which has been deprecated.
+    #   _NOTE:_ QuotaData replaces MailboxQuota, which has been deprecated.
     #   See Config#use_deprecated_mailbox_quota.
     #
     # IMAP#getquota returns an array of QuotaData objects.
@@ -478,10 +478,10 @@ module Net
     #
     # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
     # capability, or a capability prefixed with <tt>QUOTA=RES-*</tt>
-    # [RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] for each supported
+    # \[RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] for each supported
     # resource type.
     class QuotaData < Data.define(:quota_root, :resources)
-      # Validates and deeply freezes +quota_root+ and +resources+.
+      # Validates and deeply freezes +quota_root+ and +#resources+.
       def initialize(quota_root:, resources:)
         quota_root = -String(quota_root.to_str) rescue \
           raise(TypeError, "expected quota_root to be a string")
@@ -493,13 +493,13 @@ module Net
       end
 
       ##
-      # method: quota_root
+      # :method: quota_root
       # :call-seq: mailbox -> string
       #
       # The name of the quota root.
 
       ##
-      # method: resources
+      # :method: resources
       # :call-seq: resources -> Array of QuotaData::Resource
       #
       # The list of quota resource names, usages, and limits.
@@ -521,14 +521,14 @@ module Net
       #    first quota resource, regardless of type.  With no quota resources,
       #    +usage+ and +limit+ are +nil+.
       #
-      #    Prints a warning (using +Kernel#warn+) when the QuotaData contains
+      #    Prints a warning (using <tt>Kernel#warn</tt>) when +self+ contains
       #    any non-storage resources.
       #
       # [+:storage_or_nil+]
       #    Use the +STORAGE+ resource's usage and limit.  Otherwise, +usage+ and
       #    +limit+ are +nil+.
       #
-      #    Prints a warning (using +Kernel#warn+) when the QuotaData contains
+      #    Prints a warning (using <tt>Kernel#warn</tt>) when +self+ contains
       #    any non-storage resources.
       #
       # See Config#use_deprecated_mailbox_quota for parser configuration and
@@ -577,7 +577,7 @@ module Net
       # ==== Required capability
       # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
       # <tt>QUOTA=RES-STORAGE</tt>
-      # [RFC9208 §5.1[https://www.rfc-editor.org/rfc/rfc9208#name-storage]].
+      # [{RFC9208 §5.1}[https://www.rfc-editor.org/rfc/rfc9208#name-storage]].
       def storage; self["STORAGE"] end
 
       # Returns QuotaData::Resource for the +MESSAGE+ resource, if any.
@@ -588,7 +588,7 @@ module Net
       # ==== Required capability
       # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
       # <tt>QUOTA=RES-MESSAGE</tt>
-      # [RFC9208 §5.2[https://www.rfc-editor.org/rfc/rfc9208#name-message]].
+      # [{RFC9208 §5.2}[https://www.rfc-editor.org/rfc/rfc9208#name-message]].
       def message; self["MESSAGE"] end
 
       # Returns QuotaData::Resource for the +MAILBOX+ resource, if any.
@@ -598,7 +598,7 @@ module Net
       # ==== Required capability
       # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
       # <tt>QUOTA=RES-MAILBOX</tt>
-      # [RFC9208 §5.3[https://www.rfc-editor.org/rfc/rfc9208#name-mailbox]].
+      # [{RFC9208 §5.3}[https://www.rfc-editor.org/rfc/rfc9208#name-mailbox]].
       def mailbox; self["MAILBOX"] end
 
       # Returns QuotaData::Resource for the +ANNOTATION-STORAGE+ resource, if any.
@@ -611,7 +611,7 @@ module Net
       # ==== Required capability
       # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
       # <tt>QUOTA=RES-ANNOTATION-STORAGE</tt>
-      # [RFC9208 §5.4[https://www.rfc-editor.org/rfc/rfc9208#section-5.4]].
+      # [{RFC9208 §5.4}[https://www.rfc-editor.org/rfc/rfc9208#section-5.4]].
       def annotation_storage; self["ANNOTATION-STORAGE"] end
 
       # QuotaData::Resource represents a single quota resource in an untagged
@@ -622,7 +622,7 @@ module Net
       #
       # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
       # capability, or a capability prefixed with <tt>QUOTA=RES-*</tt>
-      # [RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] for each supported
+      # \[RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] for each supported
       # resource type.
       class Resource < Data.define(:name, :usage, :limit)
         def initialize(name:, usage:, limit:)
@@ -633,7 +633,7 @@ module Net
         end
 
         ##
-        # method: name
+        # :method: name
         # :call-seq: name -> string
         #
         # The name of the quota resource type.
@@ -645,13 +645,13 @@ module Net
         # for standard resource type names, descriptions, and specifications.
 
         ##
-        # method: usage
+        # :method: usage
         # :call-seq: usage -> Integer
         #
         # Current resource usage for the quota root.
-
+\
         ##
-        # method: limit
+        # :method: limit
         # :call-seq: limit -> Integer
         #
         # Resource limit imposed on the quota root.
@@ -676,7 +676,7 @@ module Net
     #
     # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
     # or <tt>QUOTA=RES-STORAGE</tt>
-    # [RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] capability.
+    # \[RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] capability.
     class MailboxQuota < Struct.new(:mailbox, :usage, :quota)
       ##
       # :method: mailbox
