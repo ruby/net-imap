@@ -494,7 +494,7 @@ module Net
 
       ##
       # :method: quota_root
-      # :call-seq: mailbox -> string
+      # :call-seq: quota_root -> string
       #
       # The name of the quota root.
 
