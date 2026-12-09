@@ -482,7 +482,7 @@ module Net
     # resource type.
     class QuotaData < Data.define(:quota_root, :resources)
       # Validates and deeply freezes +quota_root+ and +#resources+.
-      def initialize(quota_root:, resources:)
+      def initialize(quota_root:, resources: [])
         quota_root = -String(quota_root.to_str) rescue \
           raise(TypeError, "expected quota_root to be a string")
         resources  = Array(resources&.to_ary).freeze rescue \
@@ -610,6 +610,51 @@ module Net
       # <tt>QUOTA=RES-ANNOTATION-STORAGE</tt>
       # [{RFC9208 §5.4}[https://www.rfc-editor.org/rfc/rfc9208#section-5.4]].
       def annotation_storage; self["ANNOTATION-STORAGE"] end
+
+      # :call-seq:
+      #   to_h -> hash
+      #   to_h(:usage) -> hash
+      #   to_h(:limit) -> hash
+      #   to_h {|resource| [key, value] } -> hash
+      #
+      # Returns a hash of the quota root's resources.
+      #
+      # Except when a block is given, the hash keys are normalized resource
+      # names: lower-case symbols, with <tt>"-"</tt> converted to <tt>"_"</tt>.
+      #
+      # [no argument or block]
+      #   Values are hashes with +:usage+ and +:limit+ keys and integer values.
+      # [+:usage+ argument]
+      #   Values are the quota resource's integer +usage+.
+      # [+:limit+ argument]
+      #   Values are the quota resource's integer +limit+.
+      # [block is given]
+      #   The block is yielded each QuotaData::Resource, and the hash is
+      #   constructed from the returned keys and values.
+      #
+      # For example:
+      #     quota = QuotaData.new("root", [
+      #       QuotaData::Resource["STORAGE", 100, 1_000_000],
+      #     ])
+      #     quota.to_h         # => {storage: {usage: 100, limit: 1_000_000}}
+      #     quota.to_h(:usage) # => {storage: 100}
+      #     quota.to_h(:limit) # => {storage: 1_000_000}
+      #     quota.to_h { [_1.name, _1.limit - _1.usage] }
+      #     # => {"STORAGE" => 999_900}
+      def to_h(type = (default = true; nil), &)
+        if block_given?
+          default or raise ArgumentError, "type argument conflicts with block"
+          resources.each.to_h(&)
+        elsif !(default or type in :usage | :limit)
+          raise ArgumentError, "expected type in :usage or :limit"
+        else
+          value = type&.to_proc || -> { {usage: _1.usage, limit: _1.limit} }
+          resources.each.to_h {|resource|
+            key = resource.name.downcase.tr(?-, ?_).to_sym
+            [key, value[resource]]
+          }
+        end
+      end
 
       # QuotaData::Resource represents a single quota resource in an untagged
       # +QUOTA+ response.  QuotaData#resources returns an array of
