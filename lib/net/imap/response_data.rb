@@ -482,7 +482,7 @@ module Net
     # resource type.
     class QuotaData < Data.define(:quota_root, :resources)
       # Validates and deeply freezes +quota_root+ and +#resources+.
-      def initialize(quota_root:, resources:)
+      def initialize(quota_root:, resources: [])
         quota_root = -String(quota_root.to_str) rescue \
           raise(TypeError, "expected quota_root to be a string")
         resources  = Array(resources&.to_ary).freeze rescue \

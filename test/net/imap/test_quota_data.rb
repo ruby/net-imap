@@ -15,6 +15,12 @@ class QuotaDataTest < Net::IMAP::TestCase
     assert_raise(TypeError) do QuotaData["root", ["invalid"]] end
   end
 
+  test "#initialize defaults to empty resources" do
+    quota = QuotaData["root"]
+    assert_equal [], quota.resources
+    assert quota.resources.frozen?
+  end
+
   test "#quota_root is an implicitly frozen string" do
     quota = QuotaData["quota-root", nil]
     assert_same quota.quota_root, "quota-root"
