@@ -2114,14 +2114,14 @@ module Net
       end
     end
 
+    # :call-seq:
+    #   setquota(quota_root, limits)
+    #   setquota(quota_data, limits)
+    #
     # Sends a +SETQUOTA+ command
     # {[RFC9208 §4.1.3]}[https://www.rfc-editor.org/rfc/rfc9208.html#section-4.1.3]
     # {[RFC2087 §4.1]}[https://www.rfc-editor.org/rfc/rfc2087.html#section-4.1]
     # along with the specified +quota_root+ and +limits+.
-    #
-    # Resource limits for the named quota root will be changed to +limits+.  Any
-    # previous limits for the named quota root that are not explicitly named
-    # will be discarded.
     #
     # Typically one needs to be logged in as a server admin for this to work.
     #
@@ -2130,6 +2130,14 @@ module Net
     #   Config#use_deprecated_mailbox_quota to `false`.
     #
     #   See also QuotaData#to_deprecated_mailbox_quota for more details.
+    #
+    # Related: #getquota, #getquotaroot
+    #
+    # ==== Change all limits
+    #
+    # Resource limits for the named +quota_root+ will be changed to +limits+.
+    # Any previous limits for the named +quota_root+ that are not explicitly
+    # named will be discarded.
     #
     # When +limits+ is +nil+, all resource limits are unset for that quota root.
     #
@@ -2145,7 +2153,7 @@ module Net
     #
     #   imap.setquota "#user/alice", { storage: 1024, message: 100 }
     #   imap.getquota "#user/alice"
-    #   # => [#<data Net::IMAP::QuotaData root="#user/alice"
+    #   # => [#<data Net::IMAP::QuotaData quota_root="#user/alice"
     #   #       resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1024>,
     #   #                  #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>]
     #
@@ -2161,7 +2169,31 @@ module Net
     #   imap.setquota "#user/alice", [:storage, 1024, :message, 100]
     #   imap.setquota "#user/alice", %w[STORAGE 1024 MESSAGE 100]
     #
-    # Related: #getquota, #getquotaroot
+    # ==== Partial updates
+    #
+    # To update some resources while leaving others unchanged, provide the
+    # original QuotaData.  +quota_root+ will be taken from +quota_data+, and
+    # +limits+ <em>must be a hash</em> which will be merged over +quota_data+'s
+    # existing limits.
+    #
+    #   imap.config.use_deprecated_mailbox_quota => false  # see NOTE above
+    #   quota_root = "#user/alice"
+    #   quota_data = imap.getquota(quota_root).last || Net::IMAP::QuotaData.new(quota_root)
+    #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
+    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1024>,
+    #   #                 #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>
+    #
+    #   imap.setquota(quota_data, storage: 2**30)
+    #   quota_data = imap.getquota(quota_root).last
+    #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
+    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1073741824>,
+    #   #                 #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>
+    #
+    #   imap.setquota(quota_data, message: nil, mailbox: 1024)
+    #   quota_data = imap.getquota(quota_root).last
+    #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
+    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1073741824>,
+    #   #                 #<Net::IMAP::QuotaResource name="MAILBOX" usage=10 limit=1024>]>
     #
     # ==== Capabilities
     #
@@ -2169,8 +2201,16 @@ module Net
     # +QUOTASET+ {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208] and a
     # capability prefixed with <tt>QUOTA=RES-*</tt> for each supported resource
     # type.
-    def setquota(quota_root, limits)
-      quota_root = Utils.implicit_str(quota_root)
+    def setquota(quota_data_or_root, limits)
+      if quota_data_or_root in QuotaData
+        quota_root = quota_data_or_root.quota_root
+        limits     = Utils.implicit_hash(limits) # only supporting hash merges
+          .transform_keys { _1.to_s.downcase.tr(?-, ?_).to_sym }
+        original   = quota_data_or_root.to_h(:limit)
+        limits     = original.merge(limits)
+      else
+        quota_root = Utils.implicit_str(quota_data_or_root)
+      end
       if limits.nil?
         list = []
       elsif limits.respond_to?(:to_hash) && (limits = Utils.implicit_hash(limits))

@@ -11,6 +11,34 @@ class IMAPQuotaTest < Net::IMAP::TestCase
     with_fake_server do |server, imap|
       server.on "SETQUOTA", &:done_ok
 
+      # QuotaData arg
+      quota = Net::IMAP::QuotaData.new("root")
+      imap.setquota quota, {}
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "root ()",  rcvd_cmd.args
+      imap.setquota quota, storage: 1234
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "root (STORAGE 1234)",  rcvd_cmd.args
+
+      quota = Net::IMAP::QuotaData.new(
+        "root", [
+          Net::IMAP::QuotaData::Resource.new("MESSAGE", 9999, 2**30),
+          Net::IMAP::QuotaData::Resource.new("MAILBOX",    9, 2**10),
+        ]
+      )
+      imap.setquota quota, {}
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "root (MESSAGE 1073741824 MAILBOX 1024)",
+                   rcvd_cmd.args
+      imap.setquota quota, "Storage" => 1_234_567_890, "MailBox": nil
+      rcvd_cmd = server.commands.pop
+      assert_equal "SETQUOTA", rcvd_cmd.name
+      assert_equal "root (MESSAGE 1073741824 STORAGE 1234567890)",
+                   rcvd_cmd.args
+
       # integer arg
       imap.setquota "INBOX", 512
       rcvd_cmd = server.commands.pop
