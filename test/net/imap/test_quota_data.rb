@@ -31,8 +31,8 @@ class QuotaDataTest < Net::IMAP::TestCase
     assert_same quota.resources, resources
     assert quota.quota_root.frozen?
 
-    resources = [QuotaData::Resource["STORAGE", 10_000, 99],
-                 QuotaData::Resource["MESSAGE",    100,  2]]
+    resources = [QuotaData::Resource["STORAGE", 99, 10_000],
+                 QuotaData::Resource["MESSAGE",  2,    100]]
     quota = QuotaData["quota-root", resources]
     assert_same quota.resources, resources
     assert quota.quota_root.frozen?
@@ -46,8 +46,8 @@ class QuotaDataTest < Net::IMAP::TestCase
     assert_nil quota["storage"]
     assert_nil quota["message"]
 
-    resources = [storage = QuotaData::Resource["STORAGE", 10_000, 99],
-                 message = QuotaData::Resource["MESSAGE",    100,  2]]
+    resources = [storage = QuotaData::Resource["STORAGE", 99, 10_000],
+                 message = QuotaData::Resource["MESSAGE",  2,    100]]
     quota = QuotaData["root", resources]
     assert_same storage, quota["storage"]
     assert_same message, quota["message"]
@@ -72,22 +72,22 @@ class QuotaDataTest < Net::IMAP::TestCase
     assert_nil quota.mailbox
     assert_nil quota.annotation_storage
 
-    resources = [storage = QuotaData::Resource["STORAGE", 10_000, 99],
-                 message = QuotaData::Resource["MESSAGE",    100,  2]]
+    resources = [storage = QuotaData::Resource["STORAGE", 99, 10_000],
+                 message = QuotaData::Resource["MESSAGE",  2,    100]]
     quota = QuotaData["root", resources]
     assert_same storage, quota.storage
     assert_same message, quota.message
     assert_nil quota.mailbox
     assert_nil quota.annotation_storage
 
-    resources += [mailbox = QuotaData::Resource["MAILBOX", 99, 9]]
+    resources += [mailbox = QuotaData::Resource["MAILBOX", 9, 99]]
     quota = QuotaData["root", resources]
     assert_same storage, quota.storage
     assert_same message, quota.message
     assert_same mailbox, quota.mailbox
     assert_nil quota.annotation_storage
 
-    resources += [annotation = QuotaData::Resource["ANNOTATION-STORAGE", 99, 9]]
+    resources += [annotation = QuotaData::Resource["ANNOTATION-STORAGE", 9, 99]]
     resources -= [mailbox, message]
     quota = QuotaData["root", resources]
     assert_same storage,    quota.storage
@@ -102,37 +102,37 @@ class QuotaDataTest < Net::IMAP::TestCase
   }, keep: true
 
   data "STORAGE only", {
-    quote_data: QuotaData.new("b", [QuotaData::Resource["STORAGE", 1000, 12]]),
-    expected:   MailboxQuota.new("b", "1000", "12"),
+    quote_data: QuotaData.new("b", [QuotaData::Resource["STORAGE", 12, 1000]]),
+    expected:   MailboxQuota.new("b", "12", "1000"),
   }, keep: true
 
   data "non-STORAGE only", {
-    quote_data:       QuotaData.new("c", [QuotaData::Resource["MESSAGE", 400, 2]]),
-    bug_compatible:   MailboxQuota.new("c", "400", "2"),
+    quote_data:       QuotaData.new("c", [QuotaData::Resource["MESSAGE", 2, 400]]),
+    bug_compatible:   MailboxQuota.new("c", "2", "400"),
     storage_or_nil:   MailboxQuota.new("c", nil, nil),
-    storage_or_first: MailboxQuota.new("c", "400", "2"),
+    storage_or_first: MailboxQuota.new("c", "2", "400"),
     warning:          true
   }, keep: true
 
   data "multi with STORAGE", {
     quote_data: QuotaData.new("d", [
-      QuotaData::Resource["MESSAGE", 1234, 56],
-      QuotaData::Resource["STORAGE", 9999, 99],
+      QuotaData::Resource["MESSAGE", 56, 1234],
+      QuotaData::Resource["STORAGE", 99, 9999],
     ]),
     bug_compatible:   :raise,
-    storage_or_nil:   MailboxQuota.new("d", "9999", "99"),
-    storage_or_first: MailboxQuota.new("d", "9999", "99"),
+    storage_or_nil:   MailboxQuota.new("d", "99", "9999"),
+    storage_or_first: MailboxQuota.new("d", "99", "9999"),
     warning:          true
   }, keep: true
 
   data "multi without STORAGE", {
     quote_data: QuotaData.new("e", [
-      QuotaData::Resource["MESSAGE", 1000, 12],
-      QuotaData::Resource["MAILBOX",  500, 2],
+      QuotaData::Resource["MESSAGE", 12, 1000],
+      QuotaData::Resource["MAILBOX",  2,  500],
     ]),
     bug_compatible:   :raise,
-    storage_or_nil:   MailboxQuota.new("e",    nil,  nil),
-    storage_or_first: MailboxQuota.new("e", "1000", "12"),
+    storage_or_nil:   MailboxQuota.new("e", nil, nil),
+    storage_or_first: MailboxQuota.new("e", "12", "1000"),
     warning:          true
   },
   keep: true
@@ -170,16 +170,16 @@ class QuotaDataTest < Net::IMAP::TestCase
   class ResourceTest < Net::IMAP::TestCase
 
     test "#initialize validates arguments" do
-      assert_raise(NoMethodError) do QuotaData::Resource[nil, 999,   0] end
-      assert_raise(NoMethodError) do QuotaData::Resource[123, 999,   0] end
-      assert_raise(ArgumentError) do QuotaData::Resource["name", nil,   0] end
-      assert_raise(ArgumentError) do QuotaData::Resource["name", "1",   0] end
-      assert_raise(ArgumentError) do QuotaData::Resource["name", 456, nil] end
-      assert_raise(ArgumentError) do QuotaData::Resource["name", 456, "2"] end
+      assert_raise(NoMethodError) do QuotaData::Resource[nil,      0, 999] end
+      assert_raise(NoMethodError) do QuotaData::Resource[123,      0, 999] end
+      assert_raise(ArgumentError) do QuotaData::Resource["name",   0, nil] end
+      assert_raise(ArgumentError) do QuotaData::Resource["name",   0, "1"] end
+      assert_raise(ArgumentError) do QuotaData::Resource["name", nil, 456] end
+      assert_raise(ArgumentError) do QuotaData::Resource["name", "2", 456] end
     end
 
     test "#name is an implicitly frozen string" do
-      resource = QuotaData::Resource["name", 1000, 0]
+      resource = QuotaData::Resource["name", 0, 1000]
       assert_same "name", resource.name
       assert resource.name.frozen?
     end
