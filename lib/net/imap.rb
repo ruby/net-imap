@@ -587,7 +587,6 @@ module Net
   # - #getquotaroot: returns the list of quota roots for a mailbox, as well as
   #   their resource usage and limits.
   # - #setquota: sets the resource limits for a given quota root.
-  #   +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
   #
   # ==== RFC2177: +IDLE+
   # Folded into IMAP4rev2[https://www.rfc-editor.org/rfc/rfc9051] and also included
@@ -709,14 +708,17 @@ module Net
   # - Updates #status with support for the +MAILBOXID+ status attribute.
   #
   # ==== RFC9208: <tt>QUOTA=RES-*</tt>
-  # - Obsoletes the +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
-  #   extension and provides strict semantics for different resource types.
+  # Obsoletes the +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+  # extension and provides strict semantics for different resource types.
   # - #getquota: returns the resource usage and limits for a quota root
   # - #getquotaroot: returns the list of quota roots for a mailbox, as well as
   #   their resource usage and limits.
+  # - Updates #status with <tt>\DELETED</tt> and +DELETED-STORAGE+ attributes.
+  #
+  # ==== RFC9208: <tt>QUOTASET</tt>
+  # Obsoletes the +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+  # extension.
   # - #setquota: sets the resource limits for a given quota root.
-  #   +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
-  # - Updates #status with <tt>"DELETED"</tt> and +DELETED-STORAGE+ attributes.
   #
   # ==== RFC9394: +PARTIAL+
   # - Updates #search, #uid_search with the +PARTIAL+ return option which adds
@@ -2051,17 +2053,20 @@ module Net
       end
     end
 
-    # Sends a {GETQUOTAROOT command [RFC2087 §4.3]}[https://www.rfc-editor.org/rfc/rfc2087#section-4.3]
+    # Sends a +GETQUOTAROOT+ command
+    # {[RFC9208 §4.1.2]}[https://www.rfc-editor.org/rfc/rfc9208.html#section-4.1.2]
+    # {[RFC2087 §4.3]}[https://www.rfc-editor.org/rfc/rfc2087.html#section-4.3]
     # along with the specified +mailbox+.  This command is generally available
     # to both admin and user.  If this mailbox exists, it returns an array
-    # containing objects of type MailboxQuotaRoot and MailboxQuota.
+    # containing objects of type MailboxQuotaRoot and QuotaData or MailboxQuota.
     #
-    # *NOTE:* Full support for +QUOTA+ responses requires setting
-    # <tt>config.use_deprecated_mailbox_quota = false</tt>.  See
-    # Config#use_deprecated_mailbox_quota and
-    # QuotaData#to_deprecated_mailbox_quota for more details.
+    # >>>
+    #   *NOTE:* Full support for +QUOTA+ responses requires setting
+    #   Config#use_deprecated_mailbox_quota to `false`.
     #
-    # Related: #getquota, #setquota, MailboxQuotaRoot, MailboxQuota
+    #   See also QuotaData#to_deprecated_mailbox_quota for more details.
+    #
+    # Related: #getquota, #setquota
     #
     # ==== Capabilities
     #
@@ -2079,19 +2084,22 @@ module Net
       end
     end
 
-    # Sends a {GETQUOTA command [RFC2087 §4.2]}[https://www.rfc-editor.org/rfc/rfc2087#section-4.2]
+    # Sends a +GETQUOTA+ command
+    # {[RFC9208 §4.1.1]}[https://www.rfc-editor.org/rfc/rfc9208.html#section-4.1.1]
+    # {[RFC2087 §4.2]}[https://www.rfc-editor.org/rfc/rfc2087.html#section-4.2]
     # for the +quota_root+.  If this quota root exists, then an array
-    # containing a MailboxQuota object is returned.
+    # containing a QuotaData or MailboxQuota object is returned.
     #
     # The names of quota roots that are applicable to a particular mailbox can
     # be discovered with #getquotaroot.
     #
-    # *NOTE:* Full support for +QUOTA+ responses requires setting
-    # <tt>config.use_deprecated_mailbox_quota = false</tt>.  See
-    # Config#use_deprecated_mailbox_quota and
-    # QuotaData#to_deprecated_mailbox_quota for more details.
+    # >>>
+    #   *NOTE:* Full support for +QUOTA+ responses requires setting
+    #   Config#use_deprecated_mailbox_quota to `false`.
     #
-    # Related: #getquotaroot, #setquota, MailboxQuota
+    #   See also QuotaData#to_deprecated_mailbox_quota for more details.
+    #
+    # Related: #getquotaroot, #setquota
     #
     # ==== Capabilities
     #
@@ -2106,7 +2114,9 @@ module Net
       end
     end
 
-    # Sends a {SETQUOTA command [RFC2087 §4.1]}[https://www.rfc-editor.org/rfc/rfc2087#section-4.1]
+    # Sends a +SETQUOTA+ command
+    # {[RFC9208 §4.1.3]}[https://www.rfc-editor.org/rfc/rfc9208.html#section-4.1.3]
+    # {[RFC2087 §4.1]}[https://www.rfc-editor.org/rfc/rfc2087.html#section-4.1]
     # along with the specified +quota_root+ and +limits+.
     #
     # Resource limits for the named quota root will be changed to +limits+.  Any
@@ -2115,10 +2125,11 @@ module Net
     #
     # Typically one needs to be logged in as a server admin for this to work.
     #
-    # *NOTE:* Full support for +QUOTA+ resources other than +STORAGE+ requires
-    # setting <tt>config.use_deprecated_mailbox_quota = false</tt>.  See
-    # Config#use_deprecated_mailbox_quota and
-    # QuotaData#to_deprecated_mailbox_quota for more details.
+    # >>>
+    #   *NOTE:* Full support for +QUOTA+ responses requires setting
+    #   Config#use_deprecated_mailbox_quota to `false`.
+    #
+    #   See also QuotaData#to_deprecated_mailbox_quota for more details.
     #
     # When +limits+ is +nil+, all resource limits are unset for that quota root.
     #
