@@ -4336,7 +4336,6 @@ require_relative "imap/data_encoding"
 require_relative "imap/flags"
 require_relative "imap/response_data"
 require_relative "imap/response_parser"
-require_relative "imap/authenticators"
 
 require_relative "imap/deprecated_client_options"
 Net::IMAP.prepend Net::IMAP::DeprecatedClientOptions
