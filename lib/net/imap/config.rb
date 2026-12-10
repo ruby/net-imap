@@ -249,8 +249,12 @@ module Net
       #
       # When #debug is +true+:
       # * Data sent to and received from the server will be logged.
+      #
+      #   <em>This can log credentials and other private data.</em>
       # * ResponseParser will print warnings with extra detail for parse
-      #   errors.  _This may include recoverable errors._
+      #   errors.
+      #
+      #   <em>This may include internally recoverable errors.</em>
       # * ResponseParser makes extra assertions.
       #
       # *NOTE:* Versioned default configs inherit #debug from Config.global, and
