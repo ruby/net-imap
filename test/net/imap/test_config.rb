@@ -5,9 +5,9 @@ require "test/unit"
 
 class ConfigTest < Net::IMAP::TestCase
   Config = Net::IMAP::Config
-  THIS_VERSION   = Net::IMAP::VERSION.to_f
-  NEXT_VERSION   = THIS_VERSION + 0.1
-  FUTURE_VERSION = 1.0
+  THIS_VERSION   = Config::AttrVersionDefaults::CURRENT_VERSION
+  NEXT_VERSION   = Config::AttrVersionDefaults::NEXT_VERSION
+  FUTURE_VERSION = Config::AttrVersionDefaults::FUTURE_VERSION
 
   setup do
     Config.global.reset
