@@ -3,11 +3,6 @@
 module Net
   class IMAP < Protocol
 
-    # >>>
-    #   *NOTE:* <em>AppendUIDData replaced UIDPlusData for +APPENDUID+ in the
-    #   +0.6.0+ release.</em>  To use AppendUIDData before +0.6.0+, set
-    #   Config#parser_use_deprecated_uidplus_data to +false+.
-    #
     # AppendUIDData represents the ResponseCode#data that accompanies the
     # +APPENDUID+ {response code}[rdoc-ref:ResponseCode].
     #
@@ -47,11 +42,6 @@ module Net
       end
     end
 
-    # >>>
-    #   *NOTE:* <em>CopyUIDData replaced UIDPlusData for +COPYUID+ in the
-    #   +0.6.0+ release.</em>  To use CopyUIDData before +0.6.0+, set
-    #   Config#parser_use_deprecated_uidplus_data to +false+.
-    #
     # CopyUIDData represents the ResponseCode#data that accompanies the
     # +COPYUID+ {response code}[rdoc-ref:ResponseCode].
     #
