@@ -719,6 +719,7 @@ module Net
       #     #     enforce_logindisabled=false
       #     #     parser_use_deprecated_uidplus_data=true
       #     #     parser_max_deprecated_uidplus_data_size=1000
+      #     #     use_deprecated_mailbox_quota=:bug_compatible
       #     #     inherits from Net::IMAP::Config.global
       #     #       inherits from Net::IMAP::Config.default
       #     #         debug=false>
