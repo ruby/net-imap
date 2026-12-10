@@ -151,6 +151,7 @@ module Net
     #   when called without any arguments (+type+ or +block+).
     # * #parser_use_deprecated_uidplus_data: <em>Ignored since +v0.6.0+.</em>
     # * #parser_max_deprecated_uidplus_data_size: <em>Ignored since +v0.6.0+.</em>
+    # * #use_deprecated_mailbox_quota: <em>Probably removed in +v0.8.0+.</em>
     #
     # === Getting a new or existing config
     # * ::global:  The global config, used as the default #parent.
@@ -248,8 +249,12 @@ module Net
       #
       # When #debug is +true+:
       # * Data sent to and received from the server will be logged.
+      #
+      #   <em>This can log credentials and other private data.</em>
       # * ResponseParser will print warnings with extra detail for parse
-      #   errors.  _This may include recoverable errors._
+      #   errors.
+      #
+      #   <em>This may include internally recoverable errors.</em>
       # * ResponseParser makes extra assertions.
       #
       # *NOTE:* Versioned default configs inherit #debug from Config.global, and
@@ -714,6 +719,7 @@ module Net
       #     #     enforce_logindisabled=false
       #     #     parser_use_deprecated_uidplus_data=true
       #     #     parser_max_deprecated_uidplus_data_size=1000
+      #     #     use_deprecated_mailbox_quota=:bug_compatible
       #     #     inherits from Net::IMAP::Config.global
       #     #       inherits from Net::IMAP::Config.default
       #     #         debug=false>
