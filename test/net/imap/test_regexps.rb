@@ -19,17 +19,7 @@ end
 
 class IMAPRegexpsTest < Net::IMAP::TestCase
 
-  data(
-    RegexpCollector.new(
-      Net::IMAP,
-      exclude_map: {
-        Net::IMAP => %i[
-          PlainAuthenticator
-          XOauth2Authenticator
-        ], # deprecated
-      },
-    ).to_h
-  )
+  data(RegexpCollector.new(Net::IMAP).to_h)
 
   def test_linear_time(data)
     regexp = data.regexp

@@ -2076,7 +2076,7 @@ module Net
       def resp_code_apnd__data
         validity = number; SP!
         dst_uids = uid_set # uniqueid ⊂ uid-set
-        AppendUID(validity, dst_uids)
+        AppendUIDData.new(validity, dst_uids)
       end
 
       # already matched:  "COPYUID"
@@ -2086,26 +2086,8 @@ module Net
         validity = number;  SP!
         src_uids = uid_set; SP!
         dst_uids = uid_set
-        CopyUID(validity, src_uids, dst_uids)
+        CopyUIDData.new(validity, src_uids, dst_uids)
       end
-
-      PARSER_PATH = File.expand_path(__FILE__).delete_suffix(".rb")
-
-      # TODO: remove this code in the v0.6.0 release
-      def DeprecatedUIDPlus(validity, src_uids = nil, dst_uids)
-        return unless config.parser_use_deprecated_uidplus_data
-        uplevel = caller_locations
-          .find_index { !_1.path.start_with?(PARSER_PATH) }
-          &.succ
-        warn("#{Config}#parser_use_deprecated_uidplus_data is ignored " \
-             "since v0.6.0.  Disable this warning by setting " \
-             "config.parser_use_deprecated_uidplus_data = false.",
-             category: :deprecated, uplevel:)
-        nil
-      end
-
-      def AppendUID(...) DeprecatedUIDPlus(...) || AppendUIDData.new(...) end
-      def CopyUID(...)   DeprecatedUIDPlus(...) || CopyUIDData.new(...)   end
 
       ADDRESS_REGEXP = /\G
         \( (?: NIL | #{Patterns::QUOTED_rev2} )  # 1: NAME

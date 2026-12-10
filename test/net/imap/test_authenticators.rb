@@ -12,12 +12,6 @@ class AuthenticatorsTest < Net::IMAP::TestCase
     assert_equal "PLAIN", authenticators.normalize_name("pLAin")
   end
 
-  def test_net_imap_authenticator_deprecated
-    assert_warn(/Net::IMAP\.authenticator .+deprecated./) do
-      Net::IMAP.authenticator("PLAIN", "user", "pass")
-    end
-  end
-
   test ".authenticator mechanism name is case insensitive" do
     assert_kind_of(Net::IMAP::SASL::PlainAuthenticator,
                    Net::IMAP::SASL.authenticator("PLAIN", "user", "pass"))
@@ -452,7 +446,7 @@ class AuthenticatorsTest < Net::IMAP::TestCase
 
   def test_digest_md5_authenticator_deprecated
     assert_warn(/DIGEST-MD5.+deprecated.+RFC6331/) do
-      Net::IMAP.authenticator("DIGEST-MD5", "user", "pass")
+      Net::IMAP::SASL.authenticator("DIGEST-MD5", "user", "pass")
     end
   end
 

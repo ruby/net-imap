@@ -149,8 +149,6 @@ module Net
     #
     # * #responses_without_block: Controls the behavior of Net::IMAP#responses
     #   when called without any arguments (+type+ or +block+).
-    # * #parser_use_deprecated_uidplus_data: <em>Ignored since +v0.6.0+.</em>
-    # * #parser_max_deprecated_uidplus_data_size: <em>Ignored since +v0.6.0+.</em>
     # * #use_deprecated_mailbox_quota: <em>Probably removed in +v0.8.0+.</em>
     #
     # === Getting a new or existing config
@@ -459,70 +457,6 @@ module Net
       #
       # Alias for responses_without_block
 
-      # **NOTE:** <em>+UIDPlusData+ has been removed since +v0.6.0+, and this
-      # config option only affects deprecation warnings.
-      # This config option will be **removed** in +v0.7.0+.</em>
-      #
-      # ResponseParser always returns CopyUIDData for +COPYUID+ response codes,
-      # and AppendUIDData for +APPENDUID+ response codes.  Previously, this
-      # option determined when UIDPlusData would be returned instead.
-      #
-      # Parser support for +UIDPLUS+ added in +v0.3.2+.
-      #
-      # Config option added in +v0.4.19+ and +v0.5.6+.
-      #
-      # <em>UIDPlusData removed in +v0.6.0+.</em>
-      #
-      # ==== Options
-      #
-      # [+true+ <em>(original default)</em>]
-      #    <em>Since v0.6.0:</em>
-      #    Prints a deprecation warning when parsing +COPYUID+ or +APPENDUID+.
-      #
-      # [+:up_to_max_size+ <em>(default since +v0.5.6+)</em>]
-      #    <em>Since v0.6.0:</em>
-      #    Prints a deprecation warning when parsing +COPYUID+ or +APPENDUID+.
-      #
-      # [+false+ <em>(default since +v0.6.0+)</em>]
-      #    This is the only supported option <em>(since v0.6.0)</em>.
-      attr_accessor :parser_use_deprecated_uidplus_data, type: Enum[
-        true, :up_to_max_size, false
-      ], defaults: {
-        0.0r => true,
-        0.5r => :up_to_max_size,
-        0.6r => false,
-      }
-
-      # **NOTE:** <em>+UIDPlusData+ has been removed since +v0.6.0+, and this
-      # config option is ignored.
-      # This config option will be **removed** in +v0.7.0+.</em>
-      #
-      # ResponseParser always returns CopyUIDData for +COPYUID+ response codes,
-      # and AppendUIDData for +APPENDUID+ response codes.  Previously, this
-      # option determined when UIDPlusData would be returned instead.
-      #
-      # Parser support for +UIDPLUS+ added in +v0.3.2+.
-      #
-      # Support for limiting UIDPlusData to a maximum size was added in
-      # +v0.3.8+, +v0.4.19+, and +v0.5.6+.
-      #
-      # <em>UIDPlusData was removed in +v0.6.0+.</em>
-      #
-      # ==== Versioned Defaults
-      #
-      # * +0.3+ and prior: <tt>10,000</tt>
-      # * +0.4+: <tt>1,000</tt>
-      # * +0.5+: <tt>100</tt>
-      # * +0.6+: <tt>0</tt>
-      #
-      attr_accessor :parser_max_deprecated_uidplus_data_size, type: Integer,
-        defaults: {
-          0.0r => 10_000,
-          0.4r =>  1_000,
-          0.5r =>    100,
-          0.6r =>      0,
-        }
-
       # Controls whether +QUOTA+ responses are parsed as QuotaData and how
       # QuotaData is converted into (deprecated) MailboxData.
       #
@@ -717,8 +651,6 @@ module Net
       #     #     max_response_size=nil
       #     #     sasl_ir=true
       #     #     enforce_logindisabled=false
-      #     #     parser_use_deprecated_uidplus_data=true
-      #     #     parser_max_deprecated_uidplus_data_size=1000
       #     #     use_deprecated_mailbox_quota=:bug_compatible
       #     #     inherits from Net::IMAP::Config.global
       #     #       inherits from Net::IMAP::Config.default

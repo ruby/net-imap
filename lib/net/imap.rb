@@ -935,7 +935,7 @@ module Net
   # * {IMAP URLAUTH Authorization Mechanism Registry}[https://www.iana.org/assignments/urlauth-authorization-mechanism-registry/urlauth-authorization-mechanism-registry.xhtml]
   #
   class IMAP < Protocol
-    VERSION = "0.6.9"
+    VERSION = "0.7.0-dev"
 
     # Aliases for supported capabilities, to be used with the #enable command.
     ENABLE_ALIASES = {
@@ -4336,7 +4336,6 @@ require_relative "imap/data_encoding"
 require_relative "imap/flags"
 require_relative "imap/response_data"
 require_relative "imap/response_parser"
-require_relative "imap/authenticators"
 
 require_relative "imap/deprecated_client_options"
 Net::IMAP.prepend Net::IMAP::DeprecatedClientOptions
