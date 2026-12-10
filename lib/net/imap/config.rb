@@ -151,6 +151,7 @@ module Net
     #   when called without any arguments (+type+ or +block+).
     # * #parser_use_deprecated_uidplus_data: <em>Ignored since +v0.6.0+.</em>
     # * #parser_max_deprecated_uidplus_data_size: <em>Ignored since +v0.6.0+.</em>
+    # * #use_deprecated_mailbox_quota: <em>Probably removed in +v0.8.0+.</em>
     #
     # === Getting a new or existing config
     # * ::global:  The global config, used as the default #parent.
