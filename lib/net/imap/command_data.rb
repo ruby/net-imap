@@ -333,12 +333,11 @@ module Net
     # Strings are used as-is.
     #
     # TODO: Maybe convert this into its own CommandData subclass?
-    # TODO: Validate tagged-ext-label grammar (which is stricter than Atom).
-    TaggedExtLabel = ->(name) {
+    AtomLabel = ->(name) {
       case name
       in String then Atom[name]
-      in Symbol then TaggedExtLabel[name.to_s.upcase.tr(?_, ?-)]
-      else           TaggedExtLabel[Utils.implicit_str(name)]
+      in Symbol then AtomLabel[name.to_s.upcase.tr(?_, ?-)]
+      else           AtomLabel[Utils.implicit_str(name)]
       end
     }
 
