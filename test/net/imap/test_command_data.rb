@@ -129,6 +129,45 @@ class CommandDataTest < Net::IMAP::TestCase
     assert_empty imap.output
   end
 
+  test "AtomLabel[name]" do
+    assert_equal Atom["FOO"],    Net::IMAP::AtomLabel["foo"]
+    assert_equal Atom["BAR"],    Net::IMAP::AtomLabel[:bar]
+    assert_equal Atom["BAZ"],    Net::IMAP::AtomLabel["Baz"]
+    assert_equal Atom["X-WING"], Net::IMAP::AtomLabel[:x_wing]
+    assert_equal Atom["X_WING"], Net::IMAP::AtomLabel["x_wing"]
+
+    str = Object.new
+    def str.to_str = "str-foo"
+    assert_equal Atom["STR-FOO"], Net::IMAP::AtomLabel[str]
+
+    assert_equal "X-Y-Z", Net::IMAP::AtomLabel[Net::IMAP::AtomKey[:x_y_z]].data
+    assert_equal "X_Y-Z", Net::IMAP::AtomLabel[Net::IMAP::AtomKey["X_y-z"]].data
+
+    assert_raise(TypeError)       do Net::IMAP::AtomLabel[1] end
+    assert_raise(TypeError)       do Net::IMAP::AtomLabel[nil] end
+    assert_raise(DataFormatError) do Net::IMAP::AtomLabel["1:*"] end
+  end
+
+  test "AtomKey[name]" do
+    assert_equal :foo,     Net::IMAP::AtomKey["foo"]
+    assert_equal :bar,     Net::IMAP::AtomKey[:bar]
+    assert_equal :baz,     Net::IMAP::AtomKey["Baz"]
+    assert_equal :x_wing,  Net::IMAP::AtomKey[:x_wing]
+    assert_equal :x_wing,  Net::IMAP::AtomKey["X-WING"]
+    assert_equal "X_WING", Net::IMAP::AtomKey["x_wing"]
+
+    str = Object.new
+    def str.to_str = "str-foo"
+    assert_equal :str_foo, Net::IMAP::AtomKey[str]
+
+    assert_equal :x_y_z,  Net::IMAP::AtomKey[Net::IMAP::AtomLabel["X-Y-Z"]]
+    assert_equal "X_Y-Z", Net::IMAP::AtomKey[Net::IMAP::AtomLabel["X_y-z"]]
+
+    assert_raise(TypeError)       do Net::IMAP::AtomKey[1] end
+    assert_raise(TypeError)       do Net::IMAP::AtomKey[nil] end
+    assert_raise(DataFormatError) do Net::IMAP::AtomKey["1:*"] end
+  end
+
   test "Literal" do
     imap.send_data Literal["foo\r\nbar"]
     imap.send_data Literal["foo\r\nbar", false]

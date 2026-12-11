@@ -113,16 +113,35 @@ class QuotaDataTest < Net::IMAP::TestCase
 
   data "non-empty", {
     quota_data: QuotaData.new("non-empty", [
-      QuotaData::Resource["foo", 12,  100],
-      QuotaData::Resource["b-r", 99, 1000],
+      QuotaData::Resource["FOO", 12,  100],
+      QuotaData::Resource["BAR", 99, 1000],
     ]),
-    default_result: {foo: {usage: 12, limit: 100}, b_r: {usage: 99, limit: 1000}},
-    usage_result:   {foo:  12, b_r:   99},
-    limit_result:   {foo: 100, b_r: 1000},
-    block_result:   {"foo" => 88, "b-r" => 901},
+    default_result: {foo: {usage: 12, limit: 100}, bar: {usage: 99, limit: 1000}},
+    usage_result:   {foo:  12, bar:   99},
+    limit_result:   {foo: 100, bar: 1000},
+    block_result:   {"FOO" => 88, "BAR" => 901},
     block_yielded:  [
-      QuotaData::Resource["foo", 12,  100],
-      QuotaData::Resource["b-r", 99, 1000],
+      QuotaData::Resource["FOO", 12,  100],
+      QuotaData::Resource["BAR", 99, 1000],
+    ],
+  }
+
+  data "resource name translation", {
+    quota_data: QuotaData.new("non-empty", [
+      QuotaData::Resource["A-B-C", 1, 111],
+      QuotaData::Resource["I_J_K", 2, 222],
+      QuotaData::Resource["x_Y-z", 3, 333],
+    ]),
+    default_result: {a_b_c:     {usage: 1, limit: 111},
+                     "I_J_K" => {usage: 2, limit: 222},
+                     "X_Y-Z" => {usage: 3, limit: 333}},
+    usage_result:   { a_b_c:      1, "I_J_K" =>   2, "X_Y-Z" =>   3},
+    limit_result:   { a_b_c:    111, "I_J_K" => 222, "X_Y-Z" => 333},
+    block_result:   {"A-B-C" => 110, "I_J_K" => 220, "x_Y-z" => 330},
+    block_yielded:  [
+      QuotaData::Resource["A-B-C", 1, 111],
+      QuotaData::Resource["I_J_K", 2, 222],
+      QuotaData::Resource["x_Y-z", 3, 333],
     ],
   }
 
