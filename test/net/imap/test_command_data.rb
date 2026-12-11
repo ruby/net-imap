@@ -129,6 +129,22 @@ class CommandDataTest < Net::IMAP::TestCase
     assert_empty imap.output
   end
 
+  test "AtomLabel[name]" do
+    assert_equal Atom["FOO"],    Net::IMAP::AtomLabel["foo"]
+    assert_equal Atom["BAR"],    Net::IMAP::AtomLabel[:bar]
+    assert_equal Atom["BAZ"],    Net::IMAP::AtomLabel["Baz"]
+    assert_equal Atom["X-WING"], Net::IMAP::AtomLabel[:x_wing]
+    assert_equal Atom["X_WING"], Net::IMAP::AtomLabel["x_wing"]
+
+    str = Object.new
+    def str.to_str = "str-foo"
+    assert_equal Atom["STR-FOO"], Net::IMAP::AtomLabel[str]
+
+    assert_raise(TypeError)       do Net::IMAP::AtomLabel[1] end
+    assert_raise(TypeError)       do Net::IMAP::AtomLabel[nil] end
+    assert_raise(DataFormatError) do Net::IMAP::AtomLabel["1:*"] end
+  end
+
   test "Literal" do
     imap.send_data Literal["foo\r\nbar"]
     imap.send_data Literal["foo\r\nbar", false]
