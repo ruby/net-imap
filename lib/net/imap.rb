@@ -2154,8 +2154,8 @@ module Net
     #   imap.setquota "#user/alice", { storage: 1024, message: 100 }
     #   imap.getquota "#user/alice"
     #   # => [#<data Net::IMAP::QuotaData quota_root="#user/alice"
-    #   #       resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1024>,
-    #   #                  #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>]
+    #   #       resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1024>,
+    #   #                  #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>]
     #
     # Symbol resource names will have underscores transformed into dashes, so
     # +:annotation_storage+ can be used instead of <tt>ANNOTATION-STORAGE</tt>.
@@ -2180,20 +2180,20 @@ module Net
     #   quota_root = "#user/alice"
     #   quota_data = imap.getquota(quota_root).last || Net::IMAP::QuotaData.new(quota_root)
     #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
-    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1024>,
-    #   #                 #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>
+    #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1024>,
+    #   #                 #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>
     #
     #   imap.setquota(quota_data, storage: 2**30)
     #   quota_data = imap.getquota(quota_root).last
     #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
-    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1073741824>,
-    #   #                 #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>
+    #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1073741824>,
+    #   #                 #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>
     #
     #   imap.setquota(quota_data, message: nil, mailbox: 1024)
     #   quota_data = imap.getquota(quota_root).last
     #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
-    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1073741824>,
-    #   #                 #<Net::IMAP::QuotaResource name="MAILBOX" usage=10 limit=1024>]>
+    #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1073741824>,
+    #   #                 #<Net::IMAP::QuotaData::Resource name="MAILBOX" usage=10 limit=1024>]>
     #
     # ==== Capabilities
     #
