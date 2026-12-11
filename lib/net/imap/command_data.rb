@@ -327,18 +327,40 @@ module Net
       end
     end
 
-    # For now, this is just a simple wrapper around Atom.
+    # For now, this is just a simple wrapper around Atom.  It's is intended for
+    # normalizing atom "key" inputs (e.g: hash keys, <tt>#[](key)</tt>, etc)
+    # into the canonical uppercased string that would be output by either the
+    # parser or the command printer.
     #
-    # Symbol inputs are normalized: uppercased, and "_" is transformed "-".
-    # Strings are used as-is.
+    # * String inputs are uppercased.
+    # * Symbol inputs are uppercased, and "_" is transformed "-".
     #
     # TODO: Maybe convert this into its own CommandData subclass?
-    # TODO: Validate tagged-ext-label grammar (which is stricter than Atom).
-    TaggedExtLabel = ->(name) {
+    AtomLabel = ->(name) {
       case name
-      in String then Atom[name]
-      in Symbol then TaggedExtLabel[name.to_s.upcase.tr(?_, ?-)]
-      else           TaggedExtLabel[Utils.implicit_str(name)]
+      in String then Atom[name.upcase]
+      in Symbol then AtomLabel[name.to_s.upcase.tr(?_, ?-)]
+      else           AtomLabel[Utils.implicit_str(name)]
+      end
+    }
+
+    # This normalizes an atom label or "key" input into either:
+    # * a lowercase symbol, with "-" transformed into "_"
+    # * an uppercase string that contains "_"
+    #
+    # This normalizes atom labels for use as hash keys or keyword argument keys.
+    # It complements AtomLabel and the two should be able to round-trip any
+    # valid atom label.
+    AtomKey = ->(key) {
+      case key
+      in String if key.include?(?_)
+        AtomLabel[key].data
+      in String | Symbol
+        Atom[key.to_s].data.downcase.tr(?-, ?_).to_sym
+      in Atom
+        AtomKey[key.data]
+      else
+        AtomKey[Utils.implicit_str(key)]
       end
     }
 

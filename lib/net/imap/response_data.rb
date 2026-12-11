@@ -562,7 +562,7 @@ module Net
       # string or a symbol, upper or lower case.  When +resource_name+ is a
       # symbol, <tt>"_"</tt> will be translated to <tt>"-"</tt>.
       def [](resource_name)
-        resource_name = TaggedExtLabel[resource_name].data
+        resource_name = AtomLabel[resource_name].data
         resources.find { resource_name.casecmp? _1.name }
       end
 
@@ -650,8 +650,7 @@ module Net
         else
           value = type&.to_proc || -> { {usage: _1.usage, limit: _1.limit} }
           resources.each.to_h {|resource|
-            key = resource.name.downcase.tr(?-, ?_).to_sym
-            [key, value[resource]]
+            [AtomKey[resource.name], value[resource]]
           }
         end
       end

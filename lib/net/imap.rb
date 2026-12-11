@@ -2154,8 +2154,8 @@ module Net
     #   imap.setquota "#user/alice", { storage: 1024, message: 100 }
     #   imap.getquota "#user/alice"
     #   # => [#<data Net::IMAP::QuotaData quota_root="#user/alice"
-    #   #       resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1024>,
-    #   #                  #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>]
+    #   #       resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1024>,
+    #   #                  #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>]
     #
     # Symbol resource names will have underscores transformed into dashes, so
     # +:annotation_storage+ can be used instead of <tt>ANNOTATION-STORAGE</tt>.
@@ -2180,20 +2180,20 @@ module Net
     #   quota_root = "#user/alice"
     #   quota_data = imap.getquota(quota_root).last || Net::IMAP::QuotaData.new(quota_root)
     #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
-    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1024>,
-    #   #                 #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>
+    #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1024>,
+    #   #                 #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>
     #
     #   imap.setquota(quota_data, storage: 2**30)
     #   quota_data = imap.getquota(quota_root).last
     #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
-    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1073741824>,
-    #   #                 #<Net::IMAP::QuotaResource name="MESSAGE" usage=44 limit=100>]>
+    #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1073741824>,
+    #   #                 #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>
     #
     #   imap.setquota(quota_data, message: nil, mailbox: 1024)
     #   quota_data = imap.getquota(quota_root).last
     #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
-    #   #      resources=[#<Net::IMAP::QuotaResource name="STORAGE" usage=54 limit=1073741824>,
-    #   #                 #<Net::IMAP::QuotaResource name="MAILBOX" usage=10 limit=1024>]>
+    #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1073741824>,
+    #   #                 #<Net::IMAP::QuotaData::Resource name="MAILBOX" usage=10 limit=1024>]>
     #
     # ==== Capabilities
     #
@@ -2205,7 +2205,7 @@ module Net
       if quota_data_or_root in QuotaData
         quota_root = quota_data_or_root.quota_root
         limits     = Utils.implicit_hash(limits) # only supporting hash merges
-          .transform_keys { _1.to_s.downcase.tr(?-, ?_).to_sym }
+          .transform_keys { AtomKey[_1] }
         original   = quota_data_or_root.to_h(:limit)
         limits     = original.merge(limits)
       else
@@ -2215,7 +2215,7 @@ module Net
         list = []
       elsif limits.respond_to?(:to_hash) && (limits = Utils.implicit_hash(limits))
         list = limits.compact.each_pair.flat_map do |resource, limit|
-          [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+          [AtomLabel[resource], NumValidator.coerce_number64(limit)]
         end
       elsif limits.respond_to?(:to_ary) && (limits = Utils.implicit_ary(limits))
         if limits.first.respond_to?(:to_ary)
@@ -2225,11 +2225,11 @@ module Net
               raise ArgumentError, "expected limits to be a nested array of " \
                                    "[resource, limit] arrays"
             end
-            [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+            [AtomLabel[resource], NumValidator.coerce_number64(limit)]
           }
         else
           list = limits.each_slice(2).flat_map {|resource, limit|
-            [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+            [AtomLabel[resource], NumValidator.coerce_number64(limit)]
           }
         end
       else
