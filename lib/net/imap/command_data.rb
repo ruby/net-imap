@@ -344,6 +344,26 @@ module Net
       end
     }
 
+    # This normalizes an atom label or "key" input into either:
+    # * a lowercase symbol, with "-" transformed into "_"
+    # * an uppercase string that contains "_"
+    #
+    # This normalizes atom labels for use as hash keys or keyword argument keys.
+    # It complements AtomLabel and the two should be able to round-trip any
+    # valid atom label.
+    AtomKey = ->(key) {
+      case key
+      in String if key.include?(?_)
+        AtomLabel[key].data
+      in String | Symbol
+        Atom[key.to_s].data.downcase.tr(?-, ?_).to_sym
+      in Atom
+        AtomKey[key.data]
+      else
+        AtomKey[Utils.implicit_str(key)]
+      end
+    }
+
     # Represents a IMAP +quoted+ string, which can encode any valid ASCII or
     # UTF-8 string, unless it contains any +CR+, +LF+, or +NULL+ bytes.
     #

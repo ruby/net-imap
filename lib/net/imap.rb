@@ -2205,7 +2205,7 @@ module Net
       if quota_data_or_root in QuotaData
         quota_root = quota_data_or_root.quota_root
         limits     = Utils.implicit_hash(limits) # only supporting hash merges
-          .transform_keys { _1.to_s.downcase.tr(?-, ?_).to_sym }
+          .transform_keys { AtomKey[_1] }
         original   = quota_data_or_root.to_h(:limit)
         limits     = original.merge(limits)
       else
