@@ -327,15 +327,18 @@ module Net
       end
     end
 
-    # For now, this is just a simple wrapper around Atom.
+    # For now, this is just a simple wrapper around Atom.  It's is intended for
+    # normalizing atom "key" inputs (e.g: hash keys, <tt>#[](key)</tt>, etc)
+    # into the canonical uppercased string that would be output by either the
+    # parser or the command printer.
     #
-    # Symbol inputs are normalized: uppercased, and "_" is transformed "-".
-    # Strings are used as-is.
+    # * String inputs are uppercased.
+    # * Symbol inputs are uppercased, and "_" is transformed "-".
     #
     # TODO: Maybe convert this into its own CommandData subclass?
     AtomLabel = ->(name) {
       case name
-      in String then Atom[name]
+      in String then Atom[name.upcase]
       in Symbol then AtomLabel[name.to_s.upcase.tr(?_, ?-)]
       else           AtomLabel[Utils.implicit_str(name)]
       end

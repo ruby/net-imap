@@ -61,7 +61,7 @@ class IMAPQuotaTest < Net::IMAP::TestCase
       imap.setquota "#user/alice", %w[foobars 1000 storage 1024 mailbox 10]
       rcvd_cmd = server.commands.pop
       assert_equal "SETQUOTA", rcvd_cmd.name
-      assert_equal "#user/alice (foobars 1000 storage 1024 mailbox 10)",
+      assert_equal "#user/alice (FOOBARS 1000 STORAGE 1024 MAILBOX 10)",
                    rcvd_cmd.args
 
       # nested array of [[resource, limit], ...]
@@ -81,7 +81,7 @@ class IMAPQuotaTest < Net::IMAP::TestCase
       imap.setquota "#user/alice", annotation_storage: 9999, "message" => "999"
       rcvd_cmd = server.commands.pop
       assert_equal "SETQUOTA", rcvd_cmd.name
-      assert_equal "#user/alice (ANNOTATION-STORAGE 9999 message 999)",
+      assert_equal "#user/alice (ANNOTATION-STORAGE 9999 MESSAGE 999)",
                    rcvd_cmd.args
 
       # excludes nils (only in hash or kwarg forms)
