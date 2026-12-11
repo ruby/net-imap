@@ -2215,7 +2215,7 @@ module Net
         list = []
       elsif limits.respond_to?(:to_hash) && (limits = Utils.implicit_hash(limits))
         list = limits.compact.each_pair.flat_map do |resource, limit|
-          [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+          [AtomLabel[resource], NumValidator.coerce_number64(limit)]
         end
       elsif limits.respond_to?(:to_ary) && (limits = Utils.implicit_ary(limits))
         if limits.first.respond_to?(:to_ary)
@@ -2225,11 +2225,11 @@ module Net
               raise ArgumentError, "expected limits to be a nested array of " \
                                    "[resource, limit] arrays"
             end
-            [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+            [AtomLabel[resource], NumValidator.coerce_number64(limit)]
           }
         else
           list = limits.each_slice(2).flat_map {|resource, limit|
-            [TaggedExtLabel[resource], NumValidator.coerce_number64(limit)]
+            [AtomLabel[resource], NumValidator.coerce_number64(limit)]
           }
         end
       else
