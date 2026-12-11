@@ -650,8 +650,7 @@ module Net
         else
           value = type&.to_proc || -> { {usage: _1.usage, limit: _1.limit} }
           resources.each.to_h {|resource|
-            key = resource.name.downcase.tr(?-, ?_).to_sym
-            [key, value[resource]]
+            [AtomKey[resource.name], value[resource]]
           }
         end
       end
