@@ -382,6 +382,26 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     assert_raise DataFormatError do Net::IMAP::SequenceSet(obj) end
   end
 
+  test "yaml serialization: #encode_with, #init_with" do
+    require "yaml"
+
+    seqset = SequenceSet.empty
+    yaml   = YAML.dump seqset
+    assert_equal seqset, YAML.unsafe_load(yaml)
+
+    seqset = SequenceSet.full
+    yaml   = YAML.dump seqset
+    assert_equal seqset, YAML.unsafe_load(yaml)
+
+    seqset = SequenceSet[1..10, 12..20, 25, :*]
+    yaml   = YAML.dump seqset
+    assert_equal seqset, YAML.unsafe_load(yaml)
+
+    seqset = SequenceSet["1:10,25,12:20,25"]
+    yaml   = YAML.dump seqset
+    assert_equal seqset, YAML.unsafe_load(yaml)
+  end
+
   test "#at(non-negative index)" do
     assert_nil        SequenceSet.empty.at(0)
     assert_equal   1, SequenceSet[1..].at(0)
