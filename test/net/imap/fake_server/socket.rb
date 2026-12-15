@@ -41,6 +41,7 @@ class Net::IMAP::FakeServer
     def socket; @tls_socket || @tcp_socket end
 
     def ssl_ctx
+      return config.tls[:context] if config.tls[:context]
       @ssl_ctx ||= OpenSSL::SSL::SSLContext.new.tap do |ctx|
         ctx.ca_file = config.tls[:ca_file]
         ctx.key  = OpenSSL::PKey::RSA.new         File.read config.tls.fetch :key
