@@ -2194,7 +2194,7 @@ module Net
       # For YAML deserialization
       def init_with(coder) # :nodoc:
         @set_data = new_set_data
-        self.string = coder['string']
+        self.string = implicit_str coder['string']
       end
 
       # :stopdoc:
