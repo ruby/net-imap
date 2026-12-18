@@ -168,6 +168,58 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     assert_equal SequenceSet["2:4"], SequenceSet["4:2"]
   end
 
+  test "#eql? equality by representation" do
+    normals = [
+      SequenceSet.empty,
+      SequenceSet.full,
+      SequenceSet["1"],
+      SequenceSet["*"],
+    ]
+    normals.each do |set|
+      dup = set.dup
+      assert_operator set, :eql?, set
+      assert_operator dup, :eql?, set
+      assert_operator set, :eql?, dup
+      assert_operator dup, :eql?, dup
+    end
+
+    abnormals = [ "2:2", "4:2", "2,3", "1,3,5:9,4" ]
+    abnormals.each do |str|
+      assert_operator SequenceSet.new(str), :eql?, SequenceSet[str]
+      assert_operator SequenceSet[str],     :eql?, SequenceSet.new(str)
+
+      abnormal   = SequenceSet[str]
+      normalized = abnormal.normalize
+      refute_operator abnormal,   :eql?, normalized
+      refute_operator normalized, :eql?, abnormal
+
+      assert_operator abnormal,   :eql?, abnormal
+      assert_operator abnormal,   :eql?, abnormal.dup
+      assert_operator normalized, :eql?, normalized
+      assert_operator normalized, :eql?, normalized.dup
+    end
+  end
+
+  test "#hash (for equality by representation)" do
+    normals = [
+      SequenceSet.empty,
+      SequenceSet.full,
+      SequenceSet["1"],
+      SequenceSet["*"],
+    ]
+    normals.each do |set|
+      dup = set.dup
+      assert_equal set.hash, dup.hash
+    end
+
+    abnormals = [ "2:2", "4:2", "2,3", "1,3,5:9,4" ]
+    abnormals.each do |str|
+      abnormal   = SequenceSet[str]
+      normalized = abnormal.normalize
+      refute_equal abnormal.hash, normalized.hash
+    end
+  end
+
   test "#freeze" do
     set = SequenceSet.new "2:4,7:11,99,999"
     assert !set.frozen?
@@ -293,6 +345,8 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     assert_raise DataFormatError do SequenceSet.new " 2"         end
     assert_raise DataFormatError do SequenceSet.new "2 "         end
     assert_raise DataFormatError do SequenceSet.new "2,"         end
+    assert_raise DataFormatError do SequenceSet.new 20..1        end
+    assert_raise DataFormatError do SequenceSet.new 20...20      end
     assert_raise DataFormatError do SequenceSet.new Time.now     end
     assert_raise DataFormatError do SequenceSet.new Set[1, [2]]  end
     assert_raise DataFormatError do SequenceSet.new Set[1..20]   end
@@ -380,6 +434,26 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     obj = Object.new
     def obj.to_sequence_set; 192_168.001_255 end
     assert_raise DataFormatError do Net::IMAP::SequenceSet(obj) end
+  end
+
+  test "yaml serialization: #encode_with, #init_with" do
+    require "yaml"
+
+    seqset = SequenceSet.empty
+    yaml   = YAML.dump seqset
+    assert_equal seqset, YAML.unsafe_load(yaml)
+
+    seqset = SequenceSet.full
+    yaml   = YAML.dump seqset
+    assert_equal seqset, YAML.unsafe_load(yaml)
+
+    seqset = SequenceSet[1..10, 12..20, 25, :*]
+    yaml   = YAML.dump seqset
+    assert_equal seqset, YAML.unsafe_load(yaml)
+
+    seqset = SequenceSet["1:10,25,12:20,25"]
+    yaml   = YAML.dump seqset
+    assert_equal seqset, YAML.unsafe_load(yaml)
   end
 
   test "#at(non-negative index)" do
@@ -775,6 +849,9 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     assert_equal SequenceSet["1:97"],   set.limit(max: 97)
     assert_equal [1..99],               set.limit(max: 99).ranges
     assert_equal (1..15).to_a,          set.limit(max: 15).numbers
+    assert_equal set,                   set.limit(max: 500)
+    assert_equal set,                   set.limit(max: 501)
+    assert_equal set,                   set.dup.limit(max: 500)
   end
 
   test "#limit with *" do
@@ -789,6 +866,7 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
   end
 
   test "#limit with empty result" do
+    assert_equal SequenceSet.empty, SequenceSet.new.limit(max: 37)
     assert_equal SequenceSet.empty, SequenceSet["1234567890"].limit(max: 37)
     assert_equal SequenceSet.empty, SequenceSet["99:195,458"].limit(max: 37)
   end
@@ -852,6 +930,30 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     assert_equal SequenceSet["1:9"], SequenceSet.new("1:6") << "4:9"
     assert_equal SequenceSet["1:*"], SequenceSet.new("1:4") << (5..)
     assert_equal SequenceSet["1:*"], SequenceSet.new("5:*") << (1..4)
+  end
+
+  test "#string=" do
+    set = SequenceSet.new
+    assert_nil set.string
+
+    set.string = "3,2,1"
+    assert_equal "3,2,1", set.string
+    assert_equal 3, set.ordered_at(0)
+    assert_equal 1, set.ordered_at(-1)
+
+    set.string = nil
+    assert_nil set.string
+    assert_nil set.ordered_at(0)
+    assert_nil set.ordered_at(-1)
+
+    obj = Object.new
+    def obj.to_str = "100:110,99"
+    set.string = obj
+    assert_equal "100:110,99", set.string
+
+    assert_implicit_str_type_error do set.string = 1          end
+    assert_implicit_str_type_error do set.string = 1..2       end
+    assert_implicit_str_type_error do set.string = Object.new end
   end
 
   test "#append" do
@@ -1297,34 +1399,67 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     rev.numbers.each do assert_equal false, set.include?(_1) end
   end
 
-  test "#cover?" do
-    assert SequenceSet["2:4"].cover?(3)
-    assert SequenceSet["2,4:7,9,12:*"] === 2
-    assert SequenceSet["2,4:7,9,12:*"].cover?(2222)
-    assert SequenceSet["2,*:12"].cover? :*
-    assert SequenceSet["2,*:12"].cover?(-1)
-    assert SequenceSet["2,*:12"].cover?(99..5000)
-    refute SequenceSet["2,*:12"].cover?(10)
-    refute SequenceSet["2,*:12"].cover?(10..13)
-    assert SequenceSet["2:12"].cover?(10..12)
-    refute SequenceSet["2:12"].cover?(10..13)
-    assert SequenceSet["2:12"].cover?(10...13)
+  test "#===" do
+    assert_operator SequenceSet["2:4"],          :===, 3
+    assert_operator SequenceSet["2,4:7,9,12:*"], :===, 2222
+    assert_operator SequenceSet["2,*:12"],       :===, :*
+    assert_operator SequenceSet["2,*:12"],       :===, -1
+    assert_operator SequenceSet["2,*:12"],       :===, 99..5000
+    refute_operator SequenceSet["2,*:12"],       :===, 10
+    refute_operator SequenceSet["2,*:12"],       :===, 10..13
+    assert_operator SequenceSet["2:12"],         :===, 10..12
+    refute_operator SequenceSet["2:12"],         :===, 10..13
+    assert_operator SequenceSet["2:12"],         :===, 10...13
     set = SequenceSet.new Array.new(100) { rand(1..1500) }
     rev = (~set).limit(max: 1_501)
-    refute set.cover?(rev)
-    set.each_element do assert set.cover?(_1) end
-    rev.each_element do refute set.cover?(_1) end
-    assert SequenceSet["2:4"].cover? []
-    assert SequenceSet["2:4"].cover? SequenceSet.empty
-    assert SequenceSet["2:4"].cover? nil
-    assert SequenceSet["2:4"].cover? ""
-    refute SequenceSet["2:4"].cover? "*"
-    refute SequenceSet["2:4"].cover? SequenceSet.full
-    assert SequenceSet.full  .cover? SequenceSet.full
-    assert SequenceSet.full  .cover? :*
-    assert SequenceSet.full  .cover?(-1)
-    assert SequenceSet.empty .cover? SequenceSet.empty
-    refute SequenceSet.empty .cover? SequenceSet[:*]
+    refute_operator set, :===, rev
+    set.each_element do assert_operator set, :===, _1 end
+    rev.each_element do refute_operator set, :===, _1 end
+    assert_operator SequenceSet["2:4"], :===, []
+    assert_operator SequenceSet["2:4"], :===, SequenceSet.empty
+    assert_operator SequenceSet["2:4"], :===, nil
+    assert_operator SequenceSet["2:4"], :===, ""
+    refute_operator SequenceSet["2:4"], :===, "*"
+    refute_operator SequenceSet["2:4"], :===, SequenceSet.full
+    assert_operator SequenceSet.full,   :===, SequenceSet.full
+    assert_operator SequenceSet.full,   :===, :*
+    assert_operator SequenceSet.full,   :===, -1
+    assert_operator SequenceSet.empty,  :===, SequenceSet.empty
+    refute_operator SequenceSet.empty,  :===, SequenceSet[:*]
+
+    refute_operator SequenceSet.full,   :===, Object.new
+    assert_nil      SequenceSet.full     ===  Object.new
+  end
+
+  test "#cover?" do
+    assert_operator SequenceSet["2:4"],          :cover?, 3
+    assert_operator SequenceSet["2,4:7,9,12:*"], :cover?, 2222
+    assert_operator SequenceSet["2,*:12"],       :cover?, :*
+    assert_operator SequenceSet["2,*:12"],       :cover?, -1
+    assert_operator SequenceSet["2,*:12"],       :cover?, 99..5000
+    refute_operator SequenceSet["2,*:12"],       :cover?, 10
+    refute_operator SequenceSet["2,*:12"],       :cover?, 10..13
+    assert_operator SequenceSet["2:12"],         :cover?, 10..12
+    refute_operator SequenceSet["2:12"],         :cover?, 10..13
+    assert_operator SequenceSet["2:12"],         :cover?, 10...13
+    set = SequenceSet.new Array.new(100) { rand(1..1500) }
+    rev = (~set).limit(max: 1_501)
+    refute_operator set, :cover?, rev
+    set.each_element do assert_operator set, :cover?, _1 end
+    rev.each_element do refute_operator set, :cover?, _1 end
+    assert_operator SequenceSet["2:4"], :cover?, []
+    assert_operator SequenceSet["2:4"], :cover?, SequenceSet.empty
+    assert_operator SequenceSet["2:4"], :cover?, nil
+    assert_operator SequenceSet["2:4"], :cover?, ""
+    refute_operator SequenceSet["2:4"], :cover?, "*"
+    refute_operator SequenceSet["2:4"], :cover?, SequenceSet.full
+    assert_operator SequenceSet.full,   :cover?, SequenceSet.full
+    assert_operator SequenceSet.full,   :cover?, :*
+    assert_operator SequenceSet.full,   :cover?, -1
+    assert_operator SequenceSet.empty,  :cover?, SequenceSet.empty
+    refute_operator SequenceSet.empty,  :cover?, SequenceSet[:*]
+
+    assert_raise(DataFormatError) do SequenceSet.full.cover?(Object.new) end
   end
 
   test "~full == empty" do

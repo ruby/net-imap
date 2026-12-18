@@ -644,7 +644,8 @@ module Net
       def string=(input)
         if input.nil?
           clear
-        elsif (str = String.try_convert(input))
+        else
+          str = implicit_str input
           modifying! # short-circuit before parsing the string
           entries = each_parsed_entry(str).to_a
           clear
@@ -654,8 +655,6 @@ module Net
             add_minmaxes entries.map!(&:minmax)
             @string = -str
           end
-        else
-          raise ArgumentError, "expected a string or nil, got #{input.class}"
         end
         input
       end
@@ -1960,10 +1959,10 @@ module Net
       # Related: #limit!
       def limit(max:)
         max = import_num(max)
-        if    empty?                      then self.class.empty
-        elsif !include_star? && max < min then self.class.empty
-        elsif max(star: STAR_INT) <= max  then frozen? ? self : dup.freeze
-        else                                   dup.limit!(max: max).freeze
+        if    empty?                          then self.class.empty
+        elsif !include_star? && max < min_num then self.class.empty
+        elsif max_num <= max                  then frozen? ? self : dup.freeze
+        else                                       dup.limit!(max: max).freeze
         end
       end
 
@@ -2194,7 +2193,7 @@ module Net
       # For YAML deserialization
       def init_with(coder) # :nodoc:
         @set_data = new_set_data
-        self.string = coder['string']
+        self.string = implicit_str coder['string']
       end
 
       # :stopdoc:
@@ -2305,13 +2304,10 @@ module Net
       end
       alias export_run_entry export_minmax_entry
 
-      def each_number_in_minmax(min, max, &block)
-        if    min == STAR_INT then yield :*
-        elsif min == max      then yield min
-        elsif max != STAR_INT then (min..max).each(&block)
-        else
-          raise RangeError, "#{SequenceSet} cannot enumerate range with '*'"
-        end
+      # NOTE: This method shouldn't be called when the set contains "*".
+      # Callers should raise RangeError instead.
+      def each_number_in_minmax(min, max, &)
+        min == max ? yield(min) : (min..max).each(&)
       end
 
       ######################################################################{{{2
@@ -2329,7 +2325,7 @@ module Net
       # yields validated but unsorted [num] or [num, num]
       def each_parsed_entry(str)
         return to_enum(__method__, str) unless block_given?
-        str&.split(",", -1) do |entry| yield parse_entry(entry) end
+        str.split(",", -1) do |entry| yield parse_entry(entry) end
       end
 
       def normal_string?(str) normalized_entries? each_parsed_entry str end
