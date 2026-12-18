@@ -1959,10 +1959,10 @@ module Net
       # Related: #limit!
       def limit(max:)
         max = import_num(max)
-        if    empty?                      then self.class.empty
-        elsif !include_star? && max < min then self.class.empty
-        elsif max(star: STAR_INT) <= max  then frozen? ? self : dup.freeze
-        else                                   dup.limit!(max: max).freeze
+        if    empty?                          then self.class.empty
+        elsif !include_star? && max < min_num then self.class.empty
+        elsif max_num <= max                  then frozen? ? self : dup.freeze
+        else                                       dup.limit!(max: max).freeze
         end
       end
 
