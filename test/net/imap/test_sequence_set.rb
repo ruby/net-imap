@@ -926,6 +926,30 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     assert_equal SequenceSet["1:*"], SequenceSet.new("5:*") << (1..4)
   end
 
+  test "#string=" do
+    set = SequenceSet.new
+    assert_nil set.string
+
+    set.string = "3,2,1"
+    assert_equal "3,2,1", set.string
+    assert_equal 3, set.ordered_at(0)
+    assert_equal 1, set.ordered_at(-1)
+
+    set.string = nil
+    assert_nil set.string
+    assert_nil set.ordered_at(0)
+    assert_nil set.ordered_at(-1)
+
+    obj = Object.new
+    def obj.to_str = "100:110,99"
+    set.string = obj
+    assert_equal "100:110,99", set.string
+
+    assert_implicit_str_type_error do set.string = 1          end
+    assert_implicit_str_type_error do set.string = 1..2       end
+    assert_implicit_str_type_error do set.string = Object.new end
+  end
+
   test "#append" do
     assert_equal "1,5",     SequenceSet.new("1").append("5").string
     assert_equal "*,1",     SequenceSet.new("*").append(1).string

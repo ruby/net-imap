@@ -644,7 +644,8 @@ module Net
       def string=(input)
         if input.nil?
           clear
-        elsif (str = String.try_convert(input))
+        else
+          str = implicit_str input
           modifying! # short-circuit before parsing the string
           entries = each_parsed_entry(str).to_a
           clear
@@ -654,8 +655,6 @@ module Net
             add_minmaxes entries.map!(&:minmax)
             @string = -str
           end
-        else
-          raise ArgumentError, "expected a string or nil, got #{input.class}"
         end
         input
       end
