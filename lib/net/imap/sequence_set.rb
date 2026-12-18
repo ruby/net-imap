@@ -2328,7 +2328,7 @@ module Net
       # yields validated but unsorted [num] or [num, num]
       def each_parsed_entry(str)
         return to_enum(__method__, str) unless block_given?
-        str&.split(",", -1) do |entry| yield parse_entry(entry) end
+        str.split(",", -1) do |entry| yield parse_entry(entry) end
       end
 
       def normal_string?(str) normalized_entries? each_parsed_entry str end
