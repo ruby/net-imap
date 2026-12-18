@@ -44,6 +44,7 @@ class Net::IMAP::FakeServer
     end
 
     def tls?;    @socket.tls?    end
+    def tls_socket; @socket.tls_socket end
     def use_tls; @socket.use_tls end
     def closed?; @socket.closed? end
 
