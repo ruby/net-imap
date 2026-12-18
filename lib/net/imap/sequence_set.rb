@@ -2304,13 +2304,10 @@ module Net
       end
       alias export_run_entry export_minmax_entry
 
-      def each_number_in_minmax(min, max, &block)
-        if    min == STAR_INT then yield :*
-        elsif min == max      then yield min
-        elsif max != STAR_INT then (min..max).each(&block)
-        else
-          raise RangeError, "#{SequenceSet} cannot enumerate range with '*'"
-        end
+      # NOTE: This method shouldn't be called when the set contains "*".
+      # Callers should raise RangeError instead.
+      def each_number_in_minmax(min, max, &)
+        min == max ? yield(min) : (min..max).each(&)
       end
 
       ######################################################################{{{2

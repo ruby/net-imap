@@ -42,7 +42,7 @@ task "test:coverage:report" do
       minimum  80
 
       minimum  90, per: group("Data Types")
-      minimum  96, per: group("SequenceSet")
+      minimum  98, per: group("SequenceSet")
       minimum  85, per: group("Config")
       minimum  80, per: group("Client")
       minimum  80, per: group("Parser")
