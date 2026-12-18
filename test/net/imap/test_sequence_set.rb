@@ -168,6 +168,58 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     assert_equal SequenceSet["2:4"], SequenceSet["4:2"]
   end
 
+  test "#eql? equality by representation" do
+    normals = [
+      SequenceSet.empty,
+      SequenceSet.full,
+      SequenceSet["1"],
+      SequenceSet["*"],
+    ]
+    normals.each do |set|
+      dup = set.dup
+      assert_operator set, :eql?, set
+      assert_operator dup, :eql?, set
+      assert_operator set, :eql?, dup
+      assert_operator dup, :eql?, dup
+    end
+
+    abnormals = [ "2:2", "4:2", "2,3", "1,3,5:9,4" ]
+    abnormals.each do |str|
+      assert_operator SequenceSet.new(str), :eql?, SequenceSet[str]
+      assert_operator SequenceSet[str],     :eql?, SequenceSet.new(str)
+
+      abnormal   = SequenceSet[str]
+      normalized = abnormal.normalize
+      refute_operator abnormal,   :eql?, normalized
+      refute_operator normalized, :eql?, abnormal
+
+      assert_operator abnormal,   :eql?, abnormal
+      assert_operator abnormal,   :eql?, abnormal.dup
+      assert_operator normalized, :eql?, normalized
+      assert_operator normalized, :eql?, normalized.dup
+    end
+  end
+
+  test "#hash (for equality by representation)" do
+    normals = [
+      SequenceSet.empty,
+      SequenceSet.full,
+      SequenceSet["1"],
+      SequenceSet["*"],
+    ]
+    normals.each do |set|
+      dup = set.dup
+      assert_equal set.hash, dup.hash
+    end
+
+    abnormals = [ "2:2", "4:2", "2,3", "1,3,5:9,4" ]
+    abnormals.each do |str|
+      abnormal   = SequenceSet[str]
+      normalized = abnormal.normalize
+      refute_equal abnormal.hash, normalized.hash
+    end
+  end
+
   test "#freeze" do
     set = SequenceSet.new "2:4,7:11,99,999"
     assert !set.frozen?

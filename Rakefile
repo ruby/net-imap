@@ -58,7 +58,7 @@ task "test:coverage:report" do
       minimum  88
 
       minimum 100, per: group("Config")
-      minimum  98, per: group("SequenceSet")
+      minimum 100, per: group("SequenceSet")
       minimum  88, per: group("Data Types")
       minimum  90, per: group("StringPrep")
       minimum  85, per: group("Client")
