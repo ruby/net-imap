@@ -849,6 +849,9 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
     assert_equal SequenceSet["1:97"],   set.limit(max: 97)
     assert_equal [1..99],               set.limit(max: 99).ranges
     assert_equal (1..15).to_a,          set.limit(max: 15).numbers
+    assert_equal set,                   set.limit(max: 500)
+    assert_equal set,                   set.limit(max: 501)
+    assert_equal set,                   set.dup.limit(max: 500)
   end
 
   test "#limit with *" do
@@ -863,6 +866,7 @@ class IMAPSequenceSetTest < Net::IMAP::TestCase
   end
 
   test "#limit with empty result" do
+    assert_equal SequenceSet.empty, SequenceSet.new.limit(max: 37)
     assert_equal SequenceSet.empty, SequenceSet["1234567890"].limit(max: 37)
     assert_equal SequenceSet.empty, SequenceSet["99:195,458"].limit(max: 37)
   end
