@@ -291,4 +291,41 @@ class ResponseParserTest < Net::IMAP::TestCase
     assert_instance_of SystemStackError, error.cause
   end
 
+  test "numbers with leading zeros are parsed as decimal, not octal" do
+    parser = Net::IMAP::ResponseParser.new
+
+    # EXPR_BEG: FETCH RFC822.SIZE / BINARY.SIZE (number / number64)
+    resp = parser.parse(
+      "* 1 FETCH (RFC822.SIZE 010 BINARY.SIZE[1] 08)\r\n"
+    )
+    assert_equal 10, resp.data.rfc822_size
+    assert_equal 8,  resp.data.binary_size(1)
+
+    # EXPR_BEG: STATUS (number / number64 / mod-sequence-valzer / extension)
+    resp = parser.parse(
+      "* STATUS INBOX (MESSAGES 000 UNSEEN 010 SIZE 0100 HIGHESTMODSEQ 08 X-EXT 09)\r\n"
+    )
+    assert_equal(
+      {"MESSAGES" => 0, "UNSEEN" => 10, "SIZE" => 100, "HIGHESTMODSEQ" => 8, "X-EXT" => 9},
+      resp.data.attr
+    )
+
+    # EXPR_BEG: QUOTA (number64) and ESEARCH (number / tagged-ext-comp)
+    resp = parser.parse("* QUOTA \"\" (STORAGE 010 080)\r\n")
+    assert_equal 10, resp.data.storage.usage
+    assert_equal 80, resp.data.storage.limit
+
+    resp = parser.parse("* ESEARCH COUNT 09 X-EXT (010 08)\r\n")
+    assert_equal 9, resp.data.count
+    assert_equal Net::IMAP::ExtensionData.new([10, 8]), resp.data.data.assoc("X-EXT").last
+
+    # EXPR_DATA: BODYSTRUCTURE (body-fld-octets, body-fld-lines, body-extension)
+    resp = parser.parse(
+      "* 1 FETCH (BODYSTRUCTURE (\"TEXT\" \"PLAIN\" NIL NIL NIL \"7BIT\" 0100 08 NIL NIL NIL NIL 010 09))\r\n"
+    )
+    assert_equal 100,     resp.data.bodystructure.size
+    assert_equal 8,       resp.data.bodystructure.lines
+    assert_equal [10, 9], resp.data.bodystructure.extension
+  end
+
 end

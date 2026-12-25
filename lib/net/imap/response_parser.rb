@@ -445,7 +445,7 @@ module Net
       #   number          = 1*DIGIT
       #                       ; Unsigned 32-bit integer
       #                       ; (0 <= n < 4,294,967,296)
-      def_token_matchers :number, T_NUMBER, coerce: Integer
+      def_token_matchers :number, T_NUMBER, send: :to_i
 
       def_token_matchers :quoted, T_QUOTED
 
