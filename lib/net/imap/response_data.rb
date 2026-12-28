@@ -734,15 +734,17 @@ module Net
 
       ##
       # :method: usage
-      # :call-seq: usage -> Integer
+      # :call-seq: usage -> string or nil
       #
-      # Current storage usage of the mailbox.
+      # Current usage of the quota resource, as a decimal string. Returns +nil+
+      # if no resource is selected by Config#use_deprecated_mailbox_quota.
 
       ##
       # :method: quota
-      # :call-seq: quota -> Integer
+      # :call-seq: quota -> string or nil
       #
-      # Storage limit imposed on the mailbox.
+      # Limit of the quota resource, as a decimal string. Returns +nil+
+      # if no resource is selected by Config#use_deprecated_mailbox_quota.
       #
     end
 
